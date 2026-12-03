@@ -1,14 +1,17 @@
 # HATIFII AI
 
-A mobile-first, multi-provider AI chat workspace. The app opens directly into chat: no account or sign-in screen.
+A mobile-first AI chat workspace that opens directly into chat. No account or sign-in screen.
 
-## Current foundation
-- Chat-first interface with a conversation sidebar.
-- Conversations are saved locally in the browser using localStorage.
-- Create, rename, search, and delete conversations.
-- Responsive layout for phones and desktop.
-- Server-side provider proxy so API keys stay out of browser code.
-- Provider adapter foundation for OpenAI, Anthropic Claude, Google Gemini, and DeepSeek.
+## Features
+- Responsive chat interface for phones and desktop.
+- Local conversation history, search, rename, and delete.
+- Export one conversation or back up all conversations as JSON.
+- Import HATIFII JSON backups.
+- Custom assistant instructions saved on the current device.
+- Provider selector for OpenAI, Claude, Gemini, and DeepSeek.
+- Server-side provider calls; API keys are never sent to the browser.
+- Basic API rate limiting, request size limits, provider timeouts, and a static-file allowlist.
+- Installable PWA shell with offline access to the app interface.
 
 ## Run locally
 Requires Node.js 18 or newer.
@@ -22,14 +25,27 @@ npm start
 
 Open http://localhost:3000.
 
-## Provider keys
+## Provider configuration
 Set keys only in the server environment:
 - OPENAI_API_KEY
 - ANTHROPIC_API_KEY
 - GOOGLE_API_KEY
 - DEEPSEEK_API_KEY
 
-Never put provider keys in frontend files or commit a real .env file.
+Optional model overrides:
+- OPENAI_MODEL
+- ANTHROPIC_MODEL
+- GOOGLE_MODEL
+- DEEPSEEK_MODEL
 
-## Notes
-This first version stores chat history in the current browser/device. It does not sync conversations across devices because there is deliberately no account system yet. AI responses require a configured provider key.
+Never put provider keys in frontend files or commit a real .env file. The sample model defaults may need updating as providers retire or rename models; use the provider's current model ID in the corresponding environment variable.
+
+## Install on a phone
+Deploy the app over HTTPS, open it in a supported mobile browser, then use the browser's "Add to Home screen" or "Install app" action. The PWA caches only the app shell; AI requests still require an internet connection.
+
+## Important limitations
+- Conversations and custom instructions are stored in local browser storage on this device. They do not sync across devices.
+- Clearing browser storage can erase conversations. Export backups regularly.
+- AI responses require a configured provider key and may incur provider charges.
+- The included in-memory rate limit is a starter safeguard, not a replacement for production infrastructure such as a reverse proxy, distributed rate limiting, abuse monitoring, and usage quotas.
+- This project is not yet an Android APK. A later packaging step can use a trusted Android WebView/TWA workflow.
