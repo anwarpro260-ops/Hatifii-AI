@@ -14,6 +14,18 @@ const MAX_TOTAL_CHARS = 60000;
 const RATE_WINDOW_MS = 60_000;
 const RATE_LIMIT = 20;
 const rateBuckets = new Map();
+const NATIVE_ORIGINS = new Set(["capacitor://localhost", "https://localhost", "http://localhost"]);
+function applyCors(req, res) {
+  const origin = req.headers.origin;
+  if (!origin) return true;
+  const configured = String(process.env.HATIFII_ALLOWED_ORIGINS || "").split(",").map((item) => item.trim()).filter(Boolean);
+  if (!NATIVE_ORIGINS.has(origin) && !configured.includes(origin)) return false;
+  res.setHeader("Access-Control-Allow-Origin", origin);
+  res.setHeader("Vary", "Origin");
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  return true;
+}
 const STATIC_FILES = new Set(["/","/index.html","/styles.css","/app.js","/manifest.webmanifest","/sw.js","/icon.svg","/video-studio.js"]);
 const MIME = { ".html":"text/html; charset=utf-8", ".css":"text/css; charset=utf-8", ".js":"text/javascript; charset=utf-8", ".json":"application/json; charset=utf-8", ".webmanifest":"application/manifest+json; charset=utf-8", ".svg":"image/svg+xml" };
 
@@ -254,7 +266,7 @@ const server = http.createServer(async (req, res) => {
       "Content-Type":MIME[path.extname(filePath)] || "application/octet-stream",
       "X-Content-Type-Options":"nosniff",
       "Referrer-Policy":"strict-origin-when-cross-origin",
-      "Content-Security-Policy":"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self'; img-src 'self' data:",
+      "Content-Security-Policy":"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https: http: capacitor:; img-src 'self' data:",
       "Cache-Control":requested === "/" || requested === "/index.html" ? "no-cache" : "public, max-age=3600"
     });
     if (req.method === "HEAD") return res.end();
