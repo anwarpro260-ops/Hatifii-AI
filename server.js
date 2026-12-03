@@ -226,10 +226,7 @@ const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, `http://${req.headers.host || "localhost"}`);
     if (req.method === "GET" && url.pathname === "/api/health") {
-      return json(res, 200, { status:"ok", model:{ name:process.env.HATIFII_AI_MODEL || "qwen2.5:7b", configured:Boolean(process.env.HATIFII_AI_BASE_URL) }, providers:{
-        hatifii:Boolean(process.env.HATIFII_AI_BASE_URL), openai:Boolean(process.env.OPENAI_API_KEY), anthropic:Boolean(process.env.ANTHROPIC_API_KEY),
-        google:Boolean(process.env.GOOGLE_API_KEY), deepseek:Boolean(process.env.DEEPSEEK_API_KEY)
-      } });
+      return json(res, 200, { status:"ok", model:{ name:process.env.HATIFII_AI_MODEL || "qwen2.5:7b", configured:Boolean(process.env.HATIFII_AI_BASE_URL) }, providers:{ hatifii:Boolean(process.env.HATIFII_AI_BASE_URL) } });
     }
     if (req.method === "POST" && url.pathname === "/api/video/edit") {
       if (!rateLimit(req, res)) return;
