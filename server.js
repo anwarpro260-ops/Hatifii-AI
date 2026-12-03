@@ -14,7 +14,7 @@ const MAX_TOTAL_CHARS = 60000;
 const RATE_WINDOW_MS = 60_000;
 const RATE_LIMIT = 20;
 const rateBuckets = new Map();
-const STATIC_FILES = new Set(["/","/index.html","/styles.css","/app.js","/manifest.webmanifest","/sw.js","/icon.svg"]);
+const STATIC_FILES = new Set(["/","/index.html","/styles.css","/app.js","/manifest.webmanifest","/sw.js","/icon.svg","/video-studio.js"]);
 const MIME = { ".html":"text/html; charset=utf-8", ".css":"text/css; charset=utf-8", ".js":"text/javascript; charset=utf-8", ".json":"application/json; charset=utf-8", ".webmanifest":"application/manifest+json; charset=utf-8", ".svg":"image/svg+xml" };
 
 function json(res, status, data, extraHeaders = {}) {
