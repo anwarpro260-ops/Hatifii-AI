@@ -10,7 +10,7 @@ from torch import nn
 
 @dataclass
 class ModelConfig:
-    vocab_size: int = 259
+    vocab_size: int = 260
     block_size: int = 256
     n_embd: int = 128
     n_head: int = 4
