@@ -236,6 +236,8 @@ async function editVideo(body) {
 }
 
 const server = http.createServer(async (req, res) => {
+  if (!applyCors(req, res)) return json(res, 403, { error:"This app origin is not allowed by the HATIFII server." });
+  if (req.method === "OPTIONS") { res.writeHead(204); return res.end(); }
   try {
     const url = new URL(req.url, `http://${req.headers.host || "localhost"}`);
     if (req.method === "GET" && url.pathname === "/api/health") {
