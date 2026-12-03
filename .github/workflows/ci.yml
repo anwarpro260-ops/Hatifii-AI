@@ -8,12 +8,11 @@ jobs:
   syntax:
     runs-on: ubuntu-latest
     steps:
-      # Check the current main branch head. This also avoids checkout failures
-      # when an integration reports a non-standard commit object identifier.
-      - uses: actions/checkout@v4
-        with:
-          ref: main
+      - name: Download source archive
+        run: mkdir source && curl -fsSL https://codeload.github.com/anwarpro260-ops/Hatifii-AI/tar.gz/refs/heads/main | tar -xz --strip-components=1 -C source
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm run check
+      - name: Check JavaScript syntax
+        working-directory: source
+        run: npm run check
