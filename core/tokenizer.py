@@ -1,10 +1,11 @@
-"""Minimal UTF-8 byte tokenizer for the HATIFII from-scratch experiment."""
+"""Minimal UTF-8 byte tokenizer with explicit conversation control tokens."""
 
 PAD_ID = 0
 BOS_ID = 1
-EOS_ID = 2
-BYTE_OFFSET = 3
-VOCAB_SIZE = 259
+TURN_END_ID = 2
+EOS_ID = 3
+BYTE_OFFSET = 4
+VOCAB_SIZE = 260
 
 
 def encode(text: str, add_bos: bool = False, add_eos: bool = False) -> list[int]:
