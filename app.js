@@ -1,10 +1,7 @@
 const STORAGE_KEY = "hatifii.conversations.v1";
 const ACTIVE_KEY = "hatifii.activeConversation.v1";
-const PROVIDER_KEY = "hatifii.provider.v1";
 const PROMPT_KEY = "hatifii.systemPrompt.v1";
 const $ = (id) => document.getElementById(id);
-const PROVIDERS = ["hatifii", "openai", "anthropic", "google", "deepseek"];
-const PROVIDER_LABELS = { hatifii:"HATIFII AI", openai:"ChatGPT (OpenAI API)", anthropic:"Claude", google:"Gemini", deepseek:"DeepSeek" };
 
 const state = {
   conversations: loadConversations(),
@@ -171,7 +168,7 @@ async function sendMessage(text) {
     const response = await fetch("/api/chat", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        provider: $("providerSelect").value,
+        provider: "hatifii",
         systemPrompt: state.systemPrompt,
         messages: conversation.messages.map(({ role, content }) => ({ role, content }))
       })
@@ -196,7 +193,7 @@ async function checkServices() {
     const response = await fetch("/api/health", { cache: "no-store" });
     const data = await response.json();
     const providers = data.providers || {};
-    const selected = $("providerSelect").value;
+    const selected = "hatifii";
     const available = Boolean(providers[selected]);
     $("serviceIndicator").classList.toggle("service-offline", !available);
     $("serviceIndicator").title = available
@@ -231,12 +228,6 @@ $("messageInput").addEventListener("keydown", (event) => {
 document.querySelectorAll("[data-prompt]").forEach((button) => button.addEventListener("click", () => {
   $("messageInput").value = button.dataset.prompt; resizeInput(); $("messageInput").focus();
 }));
-const savedProvider = localStorage.getItem(PROVIDER_KEY);
-$("providerSelect").value = PROVIDERS.includes(savedProvider) ? savedProvider : "hatifii";
-$("providerSelect").addEventListener("change", () => {
-  localStorage.setItem(PROVIDER_KEY, $("providerSelect").value);
-  checkServices();
-});
 $("exportChatButton").addEventListener("click", exportCurrentChat);
 $("backupButton").addEventListener("click", exportAllChats);
 $("exportAllButton").addEventListener("click", exportAllChats);
