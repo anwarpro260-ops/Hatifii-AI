@@ -24,3 +24,19 @@ jobs:
       - name: Validate training corpus JSONL
         working-directory: source
         run: python -c "from core.data import load_conversations; print('validated examples:', len(load_conversations('core/data/seed_conversations.jsonl')))"
+
+  model-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download exact source commit
+        run: mkdir source && curl -fsSL "https://codeload.github.com/anwarpro260-ops/Hatifii-AI/tar.gz/${GITHUB_SHA}" | tar -xz --strip-components=1 -C source
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install CPU PyTorch
+        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu torch
+      - name: Run a tiny real training smoke test
+        working-directory: source
+        run: python core/train.py --steps 2 --batch-size 2 --device cpu --log-every 1 --checkpoint /tmp/hatifii-core-smoke.pt
+      - name: Verify checkpoint exists
+        run: test -s /tmp/hatifii-core-smoke.pt
