@@ -214,8 +214,8 @@ async function checkServices() {
     const available = Boolean(providers[selected]);
     $("serviceIndicator").classList.toggle("service-offline", !available);
     $("serviceIndicator").title = available
-      ? (selected === "hatifii" ? "HATIFII self-hosted model endpoint is configured" : (PROVIDER_LABELS[selected] || selected) + " endpoint is configured")
-      : (selected === "hatifii" ? "HATIFII model endpoint is not configured" : (PROVIDER_LABELS[selected] || selected) + " is not configured");
+      ? "HATIFII AI model endpoint is configured"
+      : "HATIFII AI model is not configured on the server";
     $("serviceIndicator").setAttribute("aria-label", available ? "Selected AI endpoint configured" : "Selected AI endpoint not configured");
   } catch {
     $("serviceIndicator").classList.add("service-offline");
