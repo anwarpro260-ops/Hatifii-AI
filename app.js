@@ -1,6 +1,11 @@
 const STORAGE_KEY = "hatifii.conversations.v1";
 const ACTIVE_KEY = "hatifii.activeConversation.v1";
 const PROMPT_KEY = "hatifii.systemPrompt.v1";
+const API_BASE_KEY = "hatifii.apiBaseUrl.v1";
+function apiUrl(path) {
+  const base = (localStorage.getItem(API_BASE_KEY) || "").trim().replace(/\\/+$/, "");
+  return base ? base + path : path;
+}
 const $ = (id) => document.getElementById(id);
 
 const state = {
@@ -177,7 +182,7 @@ async function sendMessage(text) {
   $("chatScroll").scrollTop = $("chatScroll").scrollHeight;
 
   try {
-    const response = await fetch("/api/chat", {
+    const response = await fetch(apiUrl("/api/chat"), {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         provider: "hatifii",
@@ -202,7 +207,7 @@ function resizeInput() {
 }
 async function checkServices() {
   try {
-    const response = await fetch("/api/health", { cache: "no-store" });
+    const response = await fetch(apiUrl("/api/health"), { cache: "no-store" });
     const data = await response.json();
     const providers = data.providers || {};
     const selected = "hatifii";
