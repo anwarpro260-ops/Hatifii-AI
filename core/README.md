@@ -34,9 +34,18 @@ Training is intended for a PC or GPU host, not a low-memory Android phone. The s
 2. Causal Transformer — random initialization, causal attention, next-token loss.
 3. Conversation serialization — explicit user/assistant boundaries, an assistant-turn token, and a separate conversation-end token.
 4. Turn-aware conversation manager — preserves recent user/assistant pairs, drops only complete old turns when the context window fills, and supports `/reset`.
-4. Sampling — temperature and top-k decoding.
-5. Evaluation — held-out prompts and human review should be added as the dataset grows.
+5. Sampling — temperature and top-k decoding.
+6. Evaluation — a separate small held-out corpus reports next-byte loss/perplexity. Human review is still required to judge whether answers are useful, coherent, and correct.
 
 ## Important next research gate
 
 Do not connect this model to the main app or replace the existing backend until it passes a repeatable evaluation set. First grow and clean the dataset, add held-out evaluation, measure response quality, then compare checkpoints. Preserve user privacy and only train on data we own or are allowed to use.
+
+## Research references
+
+These are learning references for building and evaluating our own model; HATIFII Core does not import their weights or call their services.
+
+- [Stanford CS336: Language Modeling from Scratch](https://cs336.stanford.edu/) — covers data collection and cleaning, Transformer construction, training, evaluation, and later alignment. Its stated prerequisites include Python, deep learning, and GPU/systems experience.
+- [Andrej Karpathy's build-nanogpt](https://github.com/karpathy/build-nanogpt) — a step-by-step educational implementation that starts from an empty file and builds a GPT-style model. It explicitly distinguishes base language-model pretraining from chat fine-tuning.
+
+The current HATIFII prototype is deliberately much smaller than the models discussed in these references. Its byte tokenizer, tiny corpus, short context, and small network are starting points for experiments only.
