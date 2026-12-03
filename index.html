@@ -4,8 +4,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101014">
-  <meta name="description" content="HATIFII AI — your AI workspace.">
+  <meta name="description" content="HATIFII AI — your personal AI workspace.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>HATIFII AI</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
@@ -19,25 +23,24 @@
         <div class="brand-name">HATIFII<span>AI</span></div>
         <button class="icon-button mobile-close" id="closeSidebar" aria-label="Close sidebar">×</button>
       </div>
-
       <button class="new-chat-button" id="newChatButton"><span>＋</span> New chat</button>
-
       <div class="history-heading">
         <span>YOUR WORKSPACE</span>
         <button class="icon-button small" id="clearSearch" aria-label="Clear search" title="Clear search">⌕</button>
       </div>
-      <label class="search-box">
-        <span>⌕</span>
-        <input id="searchConversations" type="search" placeholder="Search conversations..." autocomplete="off">
-      </label>
+      <label class="search-box"><span>⌕</span><input id="searchConversations" type="search" placeholder="Search conversations..." autocomplete="off"></label>
       <div class="history-list" id="historyList" aria-label="Conversation history"></div>
-
       <div class="sidebar-bottom">
         <div class="local-note"><span class="status-dot"></span><span>Saved on this device</span></div>
-        <button class="profile-row" id="aboutButton">
+        <div class="sidebar-tools">
+          <button class="subtle-button" id="backupButton">⇩ Backup chats</button>
+          <button class="subtle-button" id="importButton">⇧ Import</button>
+          <input id="importFile" type="file" accept="application/json,.json" hidden>
+        </div>
+        <button class="profile-row" id="settingsButton">
           <div class="profile-avatar">H</div>
-          <div><strong>HATIFII AI</strong><small>No account needed</small></div>
-          <span class="more-dots">···</span>
+          <div><strong>HATIFII AI</strong><small>Settings & preferences</small></div>
+          <span class="more-dots">⚙</span>
         </button>
       </div>
     </aside>
@@ -45,14 +48,13 @@
     <main class="main-panel">
       <header class="topbar">
         <button class="icon-button menu-button" id="openSidebar" aria-label="Open sidebar">☰</button>
-        <div class="topbar-context"><span class="online-indicator"></span><span id="topbarTitle">New conversation</span></div>
+        <div class="topbar-context"><span class="online-indicator" id="serviceIndicator"></span><span id="topbarTitle">New conversation</span></div>
         <div class="topbar-actions">
           <select id="providerSelect" class="provider-select" aria-label="AI provider">
-            <option value="openai">OpenAI</option>
-            <option value="anthropic">Claude</option>
-            <option value="google">Gemini</option>
-            <option value="deepseek">DeepSeek</option>
+            <option value="openai">OpenAI</option><option value="anthropic">Claude</option>
+            <option value="google">Gemini</option><option value="deepseek">DeepSeek</option>
           </select>
+          <button class="icon-button" id="exportChatButton" title="Export current chat" aria-label="Export current chat">⇩</button>
           <button class="icon-button" id="newChatTop" title="New chat" aria-label="New chat">＋</button>
         </div>
       </header>
@@ -85,6 +87,17 @@
       </footer>
     </main>
   </div>
+
+  <dialog class="settings-dialog" id="settingsDialog">
+    <form method="dialog" class="settings-card" id="settingsForm">
+      <div class="settings-heading"><div><p class="eyebrow">PERSONALIZE</p><h2>Settings</h2></div><button class="icon-button" value="cancel" aria-label="Close settings">×</button></div>
+      <label class="settings-label" for="systemPrompt">Custom instructions</label>
+      <p class="settings-description">Tell HATIFII AI how you want it to respond. These instructions are saved only on this device.</p>
+      <textarea id="systemPrompt" class="settings-textarea" maxlength="3000" placeholder="Example: Reply in Moroccan Darija when I write in Darija. Explain difficult topics step by step."></textarea>
+      <div class="settings-actions"><button class="subtle-button" id="exportAllButton" type="button">Export all chats</button><button class="primary-button" id="saveSettingsButton" type="button">Save settings</button></div>
+      <p class="settings-footnote">No account required. Clearing browser data may erase locally stored conversations, so keep a backup.</p>
+    </form>
+  </dialog>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script src="/app.js" type="module"></script>
