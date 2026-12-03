@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Download research branch source
-        run: mkdir source && curl -fsSL https://codeload.github.com/anwarpro260-ops/Hatifii-AI/tar.gz/refs/heads/research/hatifii-core-v1 | tar -xz --strip-components=1 -C source
+        run: mkdir source && curl -fsSL https://codeload.github.com/anwarpro260-ops/Hatifii-AI/tar.gz/${GITHUB_SHA} | tar -xz --strip-components=1 -C source
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
