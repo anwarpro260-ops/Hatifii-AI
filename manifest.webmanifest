@@ -1,0 +1,12 @@
+{
+  "id": "/",
+  "name": "HATIFII AI",
+  "short_name": "HATIFII",
+  "description": "Your personal AI workspace",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#101014",
+  "theme_color": "#101014",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}
