@@ -97,13 +97,25 @@ function renderMessages() {
   $("topbarTitle").textContent = conversation?.title || "New conversation";
   $("exportChatButton").disabled = !hasMessages;
   if (!hasMessages) { $("messages").innerHTML = ""; return; }
-  $("messages").innerHTML = conversation.messages.map((message) => `
+  $("messages").innerHTML = conversation.messages.map((message, index) => `
     <article class="message ${message.role === "user" ? "user" : "assistant"}">
       <div class="message-avatar">${message.role === "user" ? "Y" : "H"}</div>
       <div class="message-body"><div class="message-label">${message.role === "user" ? "You" : "HATIFII AI"}</div>
-      <div class="message-content ${message.error ? "error" : ""}">${escapeHTML(message.content)}</div></div>
+      <div class="message-content ${message.error ? "error" : ""}">${escapeHTML(message.content)}</div>${message.role === "assistant" && /```(?:html|HTML)\\s+[\\s\\S]*?```/.test(message.content) ? `<button class="subtle-button artifact-download" type="button" data-download-html="${index}">↓ Download HTML file</button>` : ""}</div>
     </article>`).join("");
   $("chatScroll").scrollTop = $("chatScroll").scrollHeight;
+}
+function downloadHtmlArtifact(index) {
+  const conversation = activeConversation();
+  const message = conversation?.messages?.[index];
+  const match = message?.content?.match(/```(?:html)?\\s*([\\s\\S]*?)```/i);
+  if (!match) { showToast("No HTML code block found in this answer."); return; }
+  const blob = new Blob([match[1].trim()], { type:"text/html;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url; anchor.download = "hatifii-created-project.html";
+  document.body.appendChild(anchor); anchor.click(); anchor.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
 function render() { renderHistory(); renderMessages(); }
 function openSidebar() { $("sidebar").classList.add("open"); $("mobileOverlay").classList.add("show"); }
@@ -206,6 +218,10 @@ async function checkServices() {
   }
 }
 
+$("messages").addEventListener("click", (event) => {
+  const button = event.target.closest("[data-download-html]");
+  if (button) downloadHtmlArtifact(Number(button.dataset.downloadHtml));
+});
 $("newChatButton").addEventListener("click", createConversation);
 $("newChatTop").addEventListener("click", createConversation);
 $("openSidebar").addEventListener("click", openSidebar);
