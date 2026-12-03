@@ -1,5 +1,6 @@
 services:
   ollama:
+    profiles: ["local-model"]
     image: ollama/ollama:latest
     restart: unless-stopped
     volumes:
@@ -7,6 +8,7 @@ services:
     # Configure NVIDIA Container Toolkit on the host for GPU acceleration.
 
   ollama-model:
+    profiles: ["local-model"]
     image: ollama/ollama:latest
     depends_on:
       - ollama
@@ -31,14 +33,16 @@ services:
     build: .
     restart: unless-stopped
     depends_on:
-      ollama-model:
-        condition: service_completed_successfully
       searxng:
         condition: service_started
     ports:
       - "3000:3000"
     environment:
       PORT: "3000"
+      HATIFII_PROVIDER: "${HATIFII_PROVIDER:-openai}"
+      OPENAI_API_KEY: "${OPENAI_API_KEY:-}"
+      OPENAI_MODEL: "${OPENAI_MODEL:-gpt-6.2-astra}"
+      OPENAI_REASONING_EFFORT: "${OPENAI_REASONING_EFFORT:-medium}"
       HATIFII_AI_BASE_URL: "http://ollama:11434/v1"
       HATIFII_AI_MODEL: "${HATIFII_AI_MODEL:-qwen2.5:7b}"
       SEARXNG_BASE_URL: "http://searxng:8080"
