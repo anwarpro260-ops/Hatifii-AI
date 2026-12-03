@@ -6,20 +6,33 @@ services:
       - ollama_data:/root/.ollama
     # Configure NVIDIA Container Toolkit on the host for GPU acceleration.
 
+  searxng:
+    image: searxng/searxng:latest
+    restart: unless-stopped
+    environment:
+      SEARXNG_BASE_URL: http://searxng:8080/
+      SEARXNG_SECRET: ${SEARXNG_SECRET:-change-this-secret-before-public-deployment}
+    volumes:
+      - searxng_data:/var/cache/searxng
+    # Search is private to the Docker network; no public host port is exposed.
+
   app:
     build: .
     restart: unless-stopped
     depends_on:
       - ollama
+      - searxng
     ports:
       - "3000:3000"
     environment:
       PORT: "3000"
       HATIFII_AI_BASE_URL: "http://ollama:11434/v1"
       HATIFII_AI_MODEL: "${HATIFII_AI_MODEL:-qwen2.5:7b}"
+      SEARXNG_BASE_URL: "http://searxng:8080"
       FFMPEG_PATH: "ffmpeg"
     init: true
-    # Ollama is intentionally not published as a public host port.
+    # Neither Ollama nor SearXNG is published as a public host port.
 
 volumes:
   ollama_data:
+  searxng_data:
