@@ -1,59 +1,62 @@
 # HATIFII AI
 
-A mobile-first AI chat workspace that opens directly into chat. No account or sign-in screen.
+HATIFII AI is a mobile-first, chat-first AI workspace. Its primary model is **self-hosted by the project operator** through an OpenAI-compatible inference endpoint (Ollama, vLLM, or another compatible server). External AI providers remain optional fallbacks, not the core requirement.
 
-## Features
-- Responsive chat interface for phones and desktop.
-- Local conversation history, search, rename, and delete.
-- Export one conversation or back up all conversations as JSON.
-- Import HATIFII JSON backups.
-- Custom assistant instructions saved on the current device.
-- Provider selector for OpenAI, Claude, Gemini, and DeepSeek.
-- Server-side provider calls; API keys are never sent to the browser.
-- Basic API rate limiting, request size limits, provider timeouts, and a static-file allowlist.
-- Installable PWA shell with offline access to the app interface.
-- Video Studio: upload MP4/MOV/WebM and describe edits in natural language; AI converts supported requests into a constrained edit plan, then FFmpeg renders a new MP4.
-- Supported video edits: trim, 9:16 / 16:9 / square crop, mute, playback speed, brightness, contrast, and saturation.
+## Included features
+- Chat-first responsive interface; no login screen.
+- Local conversation history, search, rename, delete, import and export.
+- HATIFII self-hosted model as the default provider.
+- Optional OpenAI, Claude, Gemini and DeepSeek adapters.
+- Server-side model calls; credentials are never sent to browser JavaScript.
+- Rate limiting, request-size limits, provider timeouts, security headers and static-file allowlist.
+- Installable PWA shell.
+- Video Studio for limited FFmpeg edits (trim, aspect crop, mute, speed, brightness, contrast and saturation).
 
-## Run locally
-Requires Node.js 18 or newer.
+## Run your own model with Ollama (Docker)
+Requirements: Docker + Docker Compose, and enough RAM/compute for the model. A 7B model can be slow on CPU; a GPU server is recommended.
 
+1. Start the app and Ollama:
+   ```bash
+   docker compose up -d --build
+   ```
+2. Download the model into Ollama:
+   ```bash
+   docker compose exec ollama ollama pull qwen2.5:7b
+   ```
+3. Open `http://localhost:3000`. The provider selector defaults to **HATIFII AI**.
+
+The model runs on infrastructure you control. HATIFII does not call Gemini for its main chat responses.
+
+## Use a remote GPU inference server
+Set these server-side environment variables:
+- `HATIFII_AI_BASE_URL`: base URL ending in `/v1`, e.g. `https://your-inference-host.example/v1`.
+- `HATIFII_AI_MODEL`: exact model identifier served by your inference engine.
+- `HATIFII_AI_API_KEY`: optional server-side bearer token.
+
+The inference server must implement OpenAI-compatible `POST /chat/completions`. Keep it private or protected by authentication and network controls. Never expose an unauthenticated model server publicly.
+
+## Run without Docker
+Requires Node.js 18+ and a running compatible inference endpoint:
 ```bash
 npm install
 cp .env.example .env
-# Add at least one provider key to .env
+# Set HATIFII_AI_BASE_URL and HATIFII_AI_MODEL in .env
 npm run check
 npm start
-```
+``
+Open `http://localhost:3000`.
 
-Open http://localhost:3000.
+## Video Studio
+Requires FFmpeg installed on the app server/container and a configured AI endpoint. Accepts MP4, MOV and WebM up to 25 MB and returns a new MP4 without overwriting the original. This is a constrained editor, not generative video creation or object-level editing.
 
-## Provider configuration
-Set keys only in the server environment:
-- OPENAI_API_KEY
-- ANTHROPIC_API_KEY
-- GOOGLE_API_KEY
-- DEEPSEEK_API_KEY
+## Data and privacy
+- Conversations and custom instructions are stored in this browser on this device; they do not sync between devices.
+- The server does not save chat history by default; messages are sent to the selected inference endpoint.
+- Clearing browser storage can erase conversations. Export backups regularly.
+- For public production, add authentication, HTTPS, persistent/distributed rate limiting, abuse monitoring, quotas, backups and monitoring.
 
-Optional model overrides:
-- OPENAI_MODEL
-- ANTHROPIC_MODEL
-- GOOGLE_MODEL
-- DEEPSEEK_MODEL
-
-Never put provider keys in frontend files or commit a real .env file. The sample model defaults may need updating as providers retire or rename models; use the provider's current model ID in the corresponding environment variable.
-
-## Video Studio setup
-Video editing requires FFmpeg installed on the server and at least one configured AI provider key. Set `FFMPEG_PATH` only if the executable is not available as `ffmpeg` on the server. The editor accepts videos up to 25 MB and returns a new MP4; it never overwrites the uploaded original. The first version intentionally supports a limited set of edits rather than arbitrary AI video generation or object-level edits.
-
-Install FFmpeg using the official instructions for your server operating system: https://ffmpeg.org/download.html
+## Model ownership: important distinction
+This deployment gives HATIFII its own **self-hosted inference service** and control over its model endpoint. It does not mean a new foundation model was trained from scratch. Fine-tuning (such as LoRA) requires a curated dataset, evaluation and separate training compute; it is not included yet.
 
 ## Install on a phone
-Deploy the app over HTTPS, open it in a supported mobile browser, then use the browser's "Add to Home screen" or "Install app" action. The PWA caches only the app shell; AI requests still require an internet connection.
-
-## Important limitations
-- Conversations and custom instructions are stored in local browser storage on this device. They do not sync across devices.
-- Clearing browser storage can erase conversations. Export backups regularly.
-- AI responses require a configured provider key and may incur provider charges.
-- The included in-memory rate limit is a starter safeguard, not a replacement for production infrastructure such as a reverse proxy, distributed rate limiting, abuse monitoring, and usage quotas.
-- This project is not yet an Android APK. A later packaging step can use a trusted Android WebView/TWA workflow.
+Deploy over HTTPS, open in a supported mobile browser, then choose “Add to Home screen” or “Install app”. A native Android APK has not been built yet. The PWA shell can open offline, but AI requests require internet and a running model server.
