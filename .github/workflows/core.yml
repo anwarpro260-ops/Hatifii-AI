@@ -40,3 +40,21 @@ jobs:
         run: python core/train.py --steps 2 --batch-size 2 --device cpu --log-every 1 --checkpoint /tmp/hatifii-core-smoke.pt
       - name: Verify checkpoint exists
         run: test -s /tmp/hatifii-core-smoke.pt
+      - name: Smoke-test local generation
+        working-directory: source
+        run: |
+          python - <<'PY'
+          import torch
+          from core.model import HatifiiLanguageModel, ModelConfig
+          from core.tokenizer import BOS_ID, encode
+          payload = torch.load("/tmp/hatifii-core-smoke.pt", map_location="cpu", weights_only=False)
+          model = HatifiiLanguageModel(ModelConfig(**payload["model_config"]))
+          model.load_state_dict(payload["model_state"])
+          prompt = torch.tensor([[BOS_ID] + encode("<|user|>\\nSalam\\n<|assistant|>\\n")], dtype=torch.long)
+          output = model.generate(prompt, max_new_tokens=8)
+          assert output.shape[1] > prompt.shape[1]
+          print("Local generation passed; generated token count:", output.shape[1] - prompt.shape[1])
+          PY
+      - name: Measure held-out next-byte loss
+        working-directory: source
+        run: python core/evaluate.py --checkpoint /tmp/hatifii-core-smoke.pt --device cpu
