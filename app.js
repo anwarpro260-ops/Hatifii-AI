@@ -3,7 +3,7 @@ const ACTIVE_KEY = "hatifii.activeConversation.v1";
 const PROVIDER_KEY = "hatifii.provider.v1";
 const PROMPT_KEY = "hatifii.systemPrompt.v1";
 const $ = (id) => document.getElementById(id);
-const PROVIDERS = ["openai", "anthropic", "google", "deepseek"];
+const PROVIDERS = ["hatifii", "openai", "anthropic", "google", "deepseek"];
 
 const state = {
   conversations: loadConversations(),
@@ -194,10 +194,14 @@ async function checkServices() {
   try {
     const response = await fetch("/api/health", { cache: "no-store" });
     const data = await response.json();
-    const available = data.providers && Object.values(data.providers).some(Boolean);
+    const providers = data.providers || {};
+    const selected = $("providerSelect").value;
+    const available = Boolean(providers[selected]);
     $("serviceIndicator").classList.toggle("service-offline", !available);
-    $("serviceIndicator").title = available ? "At least one AI provider is configured" : "No AI provider API key is configured";
-    $("serviceIndicator").setAttribute("aria-label", available ? "AI provider configured" : "No AI provider configured");
+    $("serviceIndicator").title = available
+      ? (selected === "hatifii" ? "HATIFII self-hosted model endpoint is configured" : selected + " API is configured")
+      : (selected === "hatifii" ? "HATIFII model endpoint is not configured" : selected + " is not configured");
+    $("serviceIndicator").setAttribute("aria-label", available ? "Selected AI endpoint configured" : "Selected AI endpoint not configured");
   } catch {
     $("serviceIndicator").classList.add("service-offline");
     $("serviceIndicator").title = "Cannot reach the HATIFII server";
@@ -227,8 +231,11 @@ document.querySelectorAll("[data-prompt]").forEach((button) => button.addEventLi
   $("messageInput").value = button.dataset.prompt; resizeInput(); $("messageInput").focus();
 }));
 const savedProvider = localStorage.getItem(PROVIDER_KEY);
-$("providerSelect").value = PROVIDERS.includes(savedProvider) ? savedProvider : "openai";
-$("providerSelect").addEventListener("change", () => localStorage.setItem(PROVIDER_KEY, $("providerSelect").value));
+$("providerSelect").value = PROVIDERS.includes(savedProvider) ? savedProvider : "hatifii";
+$("providerSelect").addEventListener("change", () => {
+  localStorage.setItem(PROVIDER_KEY, $("providerSelect").value);
+  checkServices();
+});
 $("exportChatButton").addEventListener("click", exportCurrentChat);
 $("backupButton").addEventListener("click", exportAllChats);
 $("exportAllButton").addEventListener("click", exportAllChats);
