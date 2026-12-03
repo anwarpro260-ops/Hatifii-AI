@@ -43,8 +43,9 @@ def main():
     total_tokens = 0
     with torch.no_grad():
         for start in range(0, len(tokens) - 1, config.block_size):
-            x_values = tokens[start : start + config.block_size]
-            y_values = tokens[start + 1 : start + config.block_size + 1]
+            end = min(start + config.block_size, len(tokens) - 1)
+            x_values = tokens[start:end]
+            y_values = tokens[start + 1 : end + 1]
             if not x_values:
                 continue
             x = torch.tensor([x_values], dtype=torch.long, device=device)
