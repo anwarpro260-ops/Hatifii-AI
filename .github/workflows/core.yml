@@ -50,7 +50,7 @@ jobs:
           payload = torch.load("/tmp/hatifii-core-smoke.pt", map_location="cpu", weights_only=False)
           model = HatifiiLanguageModel(ModelConfig(**payload["model_config"]))
           model.load_state_dict(payload["model_state"])
-          prompt = torch.tensor([[BOS_ID] + encode("<|user|>\\nSalam\\n<|assistant|>\\n")], dtype=torch.long)
+          prompt = torch.tensor([[BOS_ID] + encode("<|user|>\nSalam\n<|assistant|>\n")], dtype=torch.long)
           output = model.generate(prompt, max_new_tokens=8)
           assert output.shape[1] > prompt.shape[1]
           print("Local generation passed; generated token count:", output.shape[1] - prompt.shape[1])
