@@ -16,6 +16,7 @@ Python 3.10+ is recommended. Install PyTorch for your platform, then:
 python -m pip install -r requirements.txt
 python train.py --steps 1500 --batch-size 16
 python chat.py --checkpoint checkpoints/hatifii-core.pt
+python evaluate.py --checkpoint checkpoints/hatifii-core.pt
 ```
 
 For a quick CPU smoke test:
