@@ -9,10 +9,10 @@ import torch
 
 try:
     from .model import HatifiiLanguageModel, ModelConfig
-    from .tokenizer import BOS_ID, EOS_ID, encode, decode
+    from .tokenizer import BOS_ID, TURN_END_ID, encode, decode
 except ImportError:
     from model import HatifiiLanguageModel, ModelConfig
-    from tokenizer import BOS_ID, EOS_ID, encode, decode
+    from tokenizer import BOS_ID, TURN_END_ID, encode, decode
 
 
 def parse_args():
@@ -58,15 +58,15 @@ def main():
         turn = encode("<|user|>\n" + user_text + "\n<|assistant|>\n")
         prompt_ids = (history + turn)[-config.block_size:]
         input_tensor = torch.tensor([prompt_ids], dtype=torch.long, device=device)
-        generated = model.generate(input_tensor, max_new_tokens=args.max_new_tokens, temperature=args.temperature)
+        generated = model.generate(input_tensor, max_new_tokens=args.max_new_tokens, temperature=args.temperature, eos_id=TURN_END_ID)
         new_tokens = generated[0, len(prompt_ids):].tolist()
         answer_ids = []
         for token_id in new_tokens:
-            if token_id == EOS_ID:
+            if token_id == TURN_END_ID:
                 break
             answer_ids.append(token_id)
 
-        history = (prompt_ids + answer_ids + [EOS_ID])[-config.block_size:]
+        history = (prompt_ids + answer_ids + [TURN_END_ID])[-config.block_size:]
         print("\nHATIFII:", decode(answer_ids).strip())
 
 
