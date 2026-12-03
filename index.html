@@ -88,6 +88,7 @@
   <dialog class="settings-dialog" id="settingsDialog">
     <form method="dialog" class="settings-card" id="settingsForm">
       <div class="settings-heading"><div><p class="eyebrow">PERSONALIZE</p><h2>Settings</h2></div><button class="icon-button" value="cancel" aria-label="Close settings">×</button></div>
+      <label class="settings-label" for="apiServerUrl">HATIFII server URL</label><input id="apiServerUrl" class="settings-textarea" style="min-height:0;height:42px" type="url" inputmode="url" placeholder="https://your-hatifii-server.example"><p class="settings-footnote">Required in the Android APK. Enter the HTTPS address of your running HATIFII server. The APK contains the app interface; the AI model runs on your server.</p>
       <label class="settings-label" for="systemPrompt">Custom instructions</label>
       <p class="settings-description">Tell HATIFII AI how you want it to respond. These instructions are saved only on this device.</p>
       <textarea id="systemPrompt" class="settings-textarea" maxlength="3000" placeholder="Example: Reply in Moroccan Darija when I write in Darija. Explain difficult topics step by step."></textarea>
