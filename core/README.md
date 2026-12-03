@@ -33,7 +33,7 @@ Training is intended for a PC or GPU host, not a low-memory Android phone. The s
 1. UTF-8 byte tokenizer — no external tokenizer or pretrained vocabulary.
 2. Causal Transformer — random initialization, causal attention, next-token loss.
 3. Conversation serialization — explicit user/assistant boundaries, an assistant-turn token, and a separate conversation-end token.
-4. Multi-turn context — the terminal chat keeps earlier turns until `/reset`, within the model's context window.
+4. Turn-aware conversation manager — preserves recent user/assistant pairs, drops only complete old turns when the context window fills, and supports `/reset`.
 4. Sampling — temperature and top-k decoding.
 5. Evaluation — held-out prompts and human review should be added as the dataset grows.
 
