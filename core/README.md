@@ -10,20 +10,20 @@ This is a genuine from-scratch training experiment, not a pretrained model and n
 
 ## Run
 
-Python 3.10+ is recommended. Install PyTorch for your platform, then:
+Python 3.10+ is recommended. From the repository root, install PyTorch for your platform and run:
 
 ```bash
-python -m pip install -r requirements.txt
-python train.py --steps 1500 --batch-size 16
-python chat.py --checkpoint checkpoints/hatifii-core.pt
-python evaluate.py --checkpoint checkpoints/hatifii-core.pt
+python -m pip install -r core/requirements.txt
+python core/train.py --steps 1500 --batch-size 16
+python core/chat.py --checkpoint core/checkpoints/hatifii-core.pt
+python core/evaluate.py --checkpoint core/checkpoints/hatifii-core.pt
 ```
 
 For a quick CPU smoke test:
 
 ```bash
-python train.py --steps 20 --batch-size 4 --device cpu --checkpoint checkpoints/smoke.pt
-python chat.py --checkpoint checkpoints/smoke.pt
+python core/train.py --steps 20 --batch-size 4 --device cpu --checkpoint core/checkpoints/smoke.pt
+python core/chat.py --checkpoint core/checkpoints/smoke.pt
 ```
 
 Training is intended for a PC or GPU host, not a low-memory Android phone. The smoke test checks that the pipeline runs; it is not a quality benchmark.
