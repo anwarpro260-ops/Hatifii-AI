@@ -1,6 +1,6 @@
 # HATIFII AI
 
-HATIFII AI is a mobile-first, chat-first AI workspace. Its primary model is **self-hosted by the project operator** through an OpenAI-compatible inference endpoint (Ollama, vLLM, or another compatible server). The chat always runs through HATIFII's own model endpoint; it does not switch to Gemini, ChatGPT, Claude or DeepSeek.
+HATIFII AI is a mobile-first, chat-first AI workspace. Its primary model is **self-hosted by the project operator** through an OpenAI-compatible inference endpoint (Ollama, vLLM, or another compatible server). The chat always runs through HATIFII's own model endpoint; it does not switch to Gemini, ChatGPT, Claude or DeepSeek. HATIFII can call its built-in web-search tool when needed and return links to sources.
 
 ## Included features
 - Chat-first responsive interface; no login screen.
@@ -8,6 +8,7 @@ HATIFII AI is a mobile-first, chat-first AI workspace. Its primary model is **se
 - HATIFII self-hosted model as the default provider.
 - Server-side calls to HATIFII's own model; inference credentials are never sent to browser JavaScript.
 - Built-in web-search tool: HATIFII can request web results during a conversation when current information or sources are needed.
+- HTML project delivery: when HATIFII replies with a complete fenced HTML file, the chat provides a download action so you can open the result on your phone or computer.
 - Rate limiting, request-size limits, provider timeouts, security headers and static-file allowlist.
 - Installable PWA shell.
 - Video Studio for limited FFmpeg edits (trim, aspect crop, mute, speed, brightness, contrast and saturation).
