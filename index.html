@@ -24,6 +24,7 @@
         <button class="icon-button mobile-close" id="closeSidebar" aria-label="Close sidebar">×</button>
       </div>
       <button class="new-chat-button" id="newChatButton"><span>＋</span> New chat</button>
+      <button class="studio-button" id="openVideoStudio"><span>▣</span> Video Studio <small>AI editor</small></button>
       <div class="history-heading">
         <span>YOUR WORKSPACE</span>
         <button class="icon-button small" id="clearSearch" aria-label="Clear search" title="Clear search">⌕</button>
@@ -99,7 +100,20 @@
     </form>
   </dialog>
 
+  <dialog class="settings-dialog video-dialog" id="videoDialog">
+    <form method="dialog" class="settings-card video-card">
+      <div class="settings-heading"><div><p class="eyebrow">HATIFII AI STUDIO</p><h2>Video editor</h2></div><button class="icon-button" value="cancel" aria-label="Close video editor">×</button></div>
+      <p class="settings-description">Upload a clip and describe the edit in your own words. HATIFII AI converts your request into a supported edit plan.</p>
+      <label class="settings-label" for="videoFile">Choose a video</label><input id="videoFile" class="video-file" type="file" accept="video/mp4,video/webm,video/quicktime">
+      <video id="videoPreview" class="video-preview" controls hidden></video>
+      <label class="settings-label" for="videoPrompt">What should I change?</label><textarea id="videoPrompt" class="settings-textarea" maxlength="1000" placeholder="Example: Cut the first 3 seconds, make it vertical for TikTok, mute the sound and make it 1.25x faster."></textarea>
+      <p class="settings-footnote">Supported edits: trim, vertical/horizontal/square crop, mute, speed, brightness, contrast and saturation. MP4/MOV/WebM up to 25 MB. Requires FFmpeg installed on the server and a configured AI provider. Original file stays unchanged.</p>
+      <div class="video-progress" id="videoProgress" role="status"></div>
+      <div class="settings-actions"><span></span><button class="primary-button" id="runVideoEdit" type="button">Apply edits</button></div>
+    </form>
+  </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="/video-studio.js" type="module"></script>
   <script src="/app.js" type="module"></script>
 </body>
 </html>
