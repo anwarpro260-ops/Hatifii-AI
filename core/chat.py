@@ -8,11 +8,13 @@ from pathlib import Path
 import torch
 
 try:
+    from .conversation import ConversationContext
     from .model import HatifiiLanguageModel, ModelConfig
-    from .tokenizer import BOS_ID, TURN_END_ID, encode, decode
+    from .tokenizer import TURN_END_ID, decode
 except ImportError:
+    from conversation import ConversationContext
     from model import HatifiiLanguageModel, ModelConfig
-    from tokenizer import BOS_ID, TURN_END_ID, encode, decode
+    from tokenizer import TURN_END_ID, decode
 
 
 def parse_args():
@@ -36,10 +38,10 @@ def main():
     model.load_state_dict(payload["model_state"])
     model.eval()
 
-    history = [BOS_ID]
+    context = ConversationContext(config.block_size)
     print("HATIFII Core v0 — local experimental model. Type /quit to exit.")
     print("This tiny starter model is a training demo, not a capable general assistant.")
-    print("Conversation context stays active until /reset or /quit.")
+    print("Conversation context stays active until /reset or the context window is full.")
     while True:
         try:
             user_text = input("\nYou: ").strip()
@@ -49,14 +51,17 @@ def main():
         if user_text.lower() in {"/quit", "/exit"}:
             break
         if user_text.lower() == "/reset":
-            history = [BOS_ID]
+            context.reset()
             print("HATIFII: Conversation reset.")
             continue
         if not user_text:
             continue
 
-        turn = encode("<|user|>\n" + user_text + "\n<|assistant|>\n")
-        prompt_ids = (history + turn)[-config.block_size:]
+        try:
+            prompt_ids = context.build_prompt(user_text)
+        except ValueError as exc:
+            print("\nHATIFII:", exc)
+            continue
         input_tensor = torch.tensor([prompt_ids], dtype=torch.long, device=device)
         generated = model.generate(input_tensor, max_new_tokens=args.max_new_tokens, temperature=args.temperature, eos_id=TURN_END_ID)
         new_tokens = generated[0, len(prompt_ids):].tolist()
@@ -65,9 +70,10 @@ def main():
             if token_id == TURN_END_ID:
                 break
             answer_ids.append(token_id)
-
-        history = (prompt_ids + answer_ids + [TURN_END_ID])[-config.block_size:]
-        print("\nHATIFII:", decode(answer_ids).strip())
+        answer = decode(answer_ids).strip()
+        if answer:
+            context.add_turn(user_text, answer)
+        print("\nHATIFII:", answer or "(no text generated)")
 
 
 if __name__ == "__main__":
