@@ -6,11 +6,15 @@ HATIFII AI is a mobile-first, chat-first AI workspace. Its primary model is **se
 - Chat-first responsive interface; no login screen.
 - Local conversation history, search, rename, delete, import and export.
 - HATIFII self-hosted model as the default provider.
-- Optional OpenAI, Claude, Gemini and DeepSeek adapters.
+- Optional ChatGPT (through the OpenAI API), Claude, Gemini and DeepSeek adapters.
 - Server-side model calls; credentials are never sent to browser JavaScript.
 - Rate limiting, request-size limits, provider timeouts, security headers and static-file allowlist.
 - Installable PWA shell.
 - Video Studio for limited FFmpeg edits (trim, aspect crop, mute, speed, brightness, contrast and saturation).
+
+## Optional external AI providers
+
+The provider menu also includes **ChatGPT (OpenAI API)**, Claude, Gemini and DeepSeek. To enable ChatGPT, set `OPENAI_API_KEY` and optionally `OPENAI_MODEL` on the server. This uses the OpenAI developer API, **not** a ChatGPT account login or ChatGPT Plus subscription; API usage is billed separately by OpenAI. Keep the key only in server environment variables and never place it in browser code or commit it to GitHub.
 
 ## Run your own model with Ollama (Docker)
 Requirements: Docker + Docker Compose, and enough RAM/compute for the model. A 7B model can be slow on CPU; a GPU server is recommended.
