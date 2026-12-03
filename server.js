@@ -138,6 +138,8 @@ async function askHatifii(messages, systemPrompt) {
 }
 
 
+const providers = { hatifii:askHatifii };
+
 function runFFmpeg(args) {
   return new Promise((resolve, reject) => {
     const child = spawn(process.env.FFMPEG_PATH || "ffmpeg", args, { stdio:["ignore","ignore","pipe"] });
@@ -174,8 +176,7 @@ function parseEditPlan(raw) {
   };
 }
 async function editVideo(body) {
-  const provider = providers[body.provider];
-  if (!provider) throw Object.assign(new Error("Choose a supported AI provider."), { status:400 });
+  const provider = askHatifii;
   if (typeof body.prompt !== "string" || !body.prompt.trim() || body.prompt.length > 1000) throw Object.assign(new Error("Write video editing instructions (maximum 1,000 characters)."), { status:400 });
   if (typeof body.video !== "string" || body.video.length < 100 || body.video.length > 34 * 1024 * 1024 || !/^[A-Za-z0-9+/]+={0,2}$/.test(body.video)) throw Object.assign(new Error("Video upload is invalid or exceeds the 25 MB limit."), { status:413 });
   const extension = path.extname(String(body.filename || "").toLowerCase());
