@@ -1,5 +1,7 @@
 const $ = (id) => document.getElementById(id);
 const dialog = $("videoDialog");
+const apiBase = (localStorage.getItem("hatifii.apiBaseUrl.v1") || "").trim().replace(/\\/+$/, "");
+const apiUrl = (path) => apiBase ? apiBase + path : path;
 const fileInput = $("videoFile");
 const preview = $("videoPreview");
 const promptInput = $("videoPrompt");
@@ -40,7 +42,7 @@ runButton.addEventListener("click", async () => {
   try {
     const video = await toBase64(file);
     progress.textContent = "AI is interpreting your instructions and editing the video. This may take a few minutes…";
-    const response = await fetch("/api/video/edit", {
+    const response = await fetch(apiUrl("/api/video/edit"), {
       method:"POST", headers:{"Content-Type":"application/json"},
       body:JSON.stringify({ provider:"hatifii", prompt, filename:file.name, video })
     });
