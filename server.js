@@ -78,6 +78,23 @@ async function providerFetch(url, options) {
     throw error;
   } finally { clearTimeout(timeout); }
 }
+async function askHatifii(messages, systemPrompt) {
+  const base = String(process.env.HATIFII_AI_BASE_URL || "").trim().replace(/\/+$/, "");
+  if (!base) throw Object.assign(new Error("HATIFII's own model is not configured. Set HATIFII_AI_BASE_URL on the server."), { status:503 });
+  const model = process.env.HATIFII_AI_MODEL || "qwen2.5:7b";
+  const headers = { "Content-Type":"application/json" };
+  if (process.env.HATIFII_AI_API_KEY) headers.Authorization = `Bearer ${process.env.HATIFII_AI_API_KEY}`;
+  const data = await providerFetch(`${base}/chat/completions`, {
+    method:"POST", headers,
+    body:JSON.stringify({
+      model,
+      messages:[{ role:"system", content:systemPrompt || "You are HATIFII AI, an independent multilingual assistant. Reply in the language used by the user, including Moroccan Darija when appropriate." }, ...messages],
+      temperature:0.7,
+      stream:false
+    })
+  });
+  return data.choices?.[0]?.message?.content || "";
+}
 async function askOpenAI(messages, systemPrompt) {
   if (!process.env.OPENAI_API_KEY) throw Object.assign(new Error("OpenAI is not configured. Add OPENAI_API_KEY to the server environment."), { status:503 });
   const system = systemPrompt || "You are HATIFII AI, a helpful multilingual assistant. Reply in the language used by the user.";
@@ -113,7 +130,7 @@ async function askDeepSeek(messages, systemPrompt) {
   });
   return data.choices?.[0]?.message?.content || "";
 }
-const providers = { openai:askOpenAI, anthropic:askClaude, google:askGemini, deepseek:askDeepSeek };
+const providers = { hatifii:askHatifii, openai:askOpenAI, anthropic:askClaude, google:askGemini, deepseek:askDeepSeek };
 
 
 function runFFmpeg(args) {
@@ -204,8 +221,8 @@ const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, `http://${req.headers.host || "localhost"}`);
     if (req.method === "GET" && url.pathname === "/api/health") {
-      return json(res, 200, { status:"ok", providers:{
-        openai:Boolean(process.env.OPENAI_API_KEY), anthropic:Boolean(process.env.ANTHROPIC_API_KEY),
+      return json(res, 200, { status:"ok", model:{ name:process.env.HATIFII_AI_MODEL || "qwen2.5:7b", configured:Boolean(process.env.HATIFII_AI_BASE_URL) }, providers:{
+        hatifii:Boolean(process.env.HATIFII_AI_BASE_URL), openai:Boolean(process.env.OPENAI_API_KEY), anthropic:Boolean(process.env.ANTHROPIC_API_KEY),
         google:Boolean(process.env.GOOGLE_API_KEY), deepseek:Boolean(process.env.DEEPSEEK_API_KEY)
       } });
     }
