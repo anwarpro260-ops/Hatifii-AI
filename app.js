@@ -49,6 +49,7 @@ function showToast(message) {
   showToast.timer = setTimeout(() => toast.classList.remove("show"), 2600);
 }
 function createConversation() {
+  if (state.busy) { showToast("Wait for the current reply to finish first."); return; }
   const conversation = { id: makeId(), title: "New conversation", createdAt: Date.now(), updatedAt: Date.now(), messages: [] };
   state.conversations.unshift(conversation);
   state.activeId = conversation.id;
@@ -225,7 +226,8 @@ $("messageInput").addEventListener("keydown", (event) => {
 document.querySelectorAll("[data-prompt]").forEach((button) => button.addEventListener("click", () => {
   $("messageInput").value = button.dataset.prompt; resizeInput(); $("messageInput").focus();
 }));
-$("providerSelect").value = localStorage.getItem(PROVIDER_KEY) || "openai";
+const savedProvider = localStorage.getItem(PROVIDER_KEY);
+$("providerSelect").value = PROVIDERS.includes(savedProvider) ? savedProvider : "openai";
 $("providerSelect").addEventListener("change", () => localStorage.setItem(PROVIDER_KEY, $("providerSelect").value));
 $("exportChatButton").addEventListener("click", exportCurrentChat);
 $("backupButton").addEventListener("click", exportAllChats);
@@ -241,7 +243,6 @@ $("saveSettingsButton").addEventListener("click", () => {
   localStorage.setItem(PROMPT_KEY, state.systemPrompt);
   $("settingsDialog").close(); showToast("Settings saved on this device.");
 });
-$("settingsForm").addEventListener("submit", (event) => event.preventDefault());
 const overlay = document.createElement("div");
 overlay.id = "mobileOverlay"; overlay.className = "mobile-overlay"; document.body.appendChild(overlay);
 overlay.addEventListener("click", closeSidebar);
