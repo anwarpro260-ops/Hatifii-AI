@@ -58,5 +58,7 @@ Requires FFmpeg installed on the app server/container and the HATIFII model endp
 ## Model ownership: important distinction
 This deployment gives HATIFII its own **self-hosted inference service** and control over its model endpoint. It does not mean a new foundation model was trained from scratch. Fine-tuning (such as LoRA) requires a curated dataset, evaluation and separate training compute; it is not included yet.
 
-## Install on a phone
-Deploy over HTTPS, open in a supported mobile browser, then choose “Add to Home screen” or “Install app”. A native Android APK has not been built yet. The PWA shell can open offline, but AI requests require internet and a running model server.
+## Android APK
+Every push to `main` triggers the **Build HATIFII Android APK** workflow. Open the repository's Actions tab, select the latest successful run, and download the `HATIFII-AI-debug-apk` artifact. Extract the ZIP to get `app-debug.apk` and install it on Android. The workflow can also be started manually with **Run workflow**.
+
+The APK bundles the HATIFII interface. It still needs a running HATIFII backend/model server: open Settings in the app and enter the server's HTTPS URL. AI requests require internet access. Do not expose an unprotected model server publicly.
