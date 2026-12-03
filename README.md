@@ -5,11 +5,11 @@ HATIFII AI is a mobile-first, chat-first AI workspace. Its primary model is **se
 ## Included features
 - Chat-first responsive interface; no login screen.
 - Local conversation history, search, rename, delete, import and export.
-- HATIFII self-hosted model as the default provider.
+- HATIFII self-hosted model as the only assistant.
 - Server-side calls to HATIFII's own model; inference credentials are never sent to browser JavaScript.
 - Built-in web-search tool: HATIFII can request web results during a conversation when current information or sources are needed.
 - HTML project delivery: when HATIFII replies with a complete fenced HTML file, the chat provides a download action so you can open the result on your phone or computer.
-- Rate limiting, request-size limits, provider timeouts, security headers and static-file allowlist.
+- Rate limiting, request-size limits, model timeouts, security headers and static-file allowlist.
 - Installable PWA shell.
 - Video Studio for limited FFmpeg edits (trim, aspect crop, mute, speed, brightness, contrast and saturation).
 
