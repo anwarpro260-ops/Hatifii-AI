@@ -42,7 +42,7 @@ runButton.addEventListener("click", async () => {
     progress.textContent = "AI is interpreting your instructions and editing the video. This may take a few minutes…";
     const response = await fetch("/api/video/edit", {
       method:"POST", headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({ provider:$("providerSelect").value, prompt, filename:file.name, video })
+      body:JSON.stringify({ provider:"hatifii", prompt, filename:file.name, video })
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error || "Video editing failed.");
