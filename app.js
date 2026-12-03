@@ -153,7 +153,6 @@ $("newChatButton").addEventListener("click", createConversation);
 $("newChatTop").addEventListener("click", createConversation);
 $("openSidebar").addEventListener("click", openSidebar);
 $("closeSidebar").addEventListener("click", closeSidebar);
-$("mobileOverlay").addEventListener("click", closeSidebar);
 $("searchConversations").addEventListener("input", renderHistory);
 $("clearSearch").addEventListener("click", () => { $("searchConversations").value = ""; renderHistory(); });
 $("historyList").addEventListener("click", (event) => {
