@@ -13,6 +13,21 @@ HATIFII AI is a mobile-first, chat-first AI workspace. Its primary model is **se
 - Installable PWA shell.
 - Video Studio for limited FFmpeg edits (trim, aspect crop, mute, speed, brightness, contrast and saturation).
 
+## Test HATIFII with GPT-6.2 Astra
+
+For a high-quality evaluation, configure the server to use OpenAI's GPT-6.2 Astra through the Responses API:
+
+```env
+HATIFII_PROVIDER=openai
+OPENAI_API_KEY=your-private-api-key
+OPENAI_MODEL=gpt-6.2-astra
+OPENAI_REASONING_EFFORT=medium
+```
+
+Restart the server after setting these variables. The API key must stay on the server and must never be placed in the Android app, browser JavaScript, GitHub commits, or a public repository. GPT-6.2 Astra uses the Responses API and its built-in web search tool. Set `HATIFII_PROVIDER=ollama` to switch back to the self-hosted Qwen endpoint.
+
+**Billing note:** OpenAI API usage is separate from a ChatGPT subscription and is charged by API token usage; web-search tool calls may also have separate charges. Review current pricing and set an API usage limit before testing. The project cannot use a ChatGPT subscription as an API key.
+
 ## Run your own model with Ollama (Docker)
 Requirements: Docker + Docker Compose, and enough RAM/compute for the model. A 7B model can be slow on CPU; a GPU server is recommended.
 
