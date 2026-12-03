@@ -51,9 +51,9 @@
         <button class="icon-button menu-button" id="openSidebar" aria-label="Open sidebar">☰</button>
         <div class="topbar-context"><span class="online-indicator" id="serviceIndicator"></span><span id="topbarTitle">New conversation</span></div>
         <div class="topbar-actions">
-          <select id="providerSelect" class="provider-select" aria-label="AI provider">
-            <option value="openai">OpenAI</option><option value="anthropic">Claude</option>
-            <option value="google">Gemini</option><option value="deepseek">DeepSeek</option>
+          <select id="providerSelect" class="provider-select" aria-label="AI model">
+            <option value="hatifii">HATIFII AI</option><option value="openai">OpenAI (optional)</option>
+            <option value="anthropic">Claude (optional)</option><option value="google">Gemini (optional)</option><option value="deepseek">DeepSeek (optional)</option>
           </select>
           <button class="icon-button" id="exportChatButton" title="Export current chat" aria-label="Export current chat">⇩</button>
           <button class="icon-button" id="newChatTop" title="New chat" aria-label="New chat">＋</button>
@@ -65,7 +65,7 @@
           <div class="welcome-orb"><div class="orb-core">H</div><i></i><b></b></div>
           <p class="eyebrow">YOUR AI WORKSPACE</p>
           <h1>What can we <span>build</span> today?</h1>
-          <p class="welcome-copy">Ask anything, explore an idea, or start building something extraordinary.</p>
+          <p class="welcome-copy">Your own hosted AI workspace. Ask, explore, code, and create.</p>
           <div class="suggestion-grid">
             <button class="suggestion-card" data-prompt="Help me learn programming step by step."><span class="suggestion-icon">⌘</span><strong>Learn & explore</strong><small>Understand something new</small></button>
             <button class="suggestion-card" data-prompt="Help me plan and build a web application."><span class="suggestion-icon">⌁</span><strong>Build a project</strong><small>Turn an idea into reality</small></button>
@@ -80,7 +80,7 @@
         <form class="composer" id="chatForm">
           <textarea id="messageInput" rows="1" placeholder="Message HATIFII AI..." aria-label="Message HATIFII AI"></textarea>
           <div class="composer-bottom">
-            <div class="composer-hints"><span class="sparkle">✳</span><span>AI can make mistakes. Verify important information.</span></div>
+            <div class="composer-hints"><span class="sparkle">✳</span><span>HATIFII model · AI can make mistakes. Verify important information.</span></div>
             <button class="send-button" id="sendButton" type="submit" aria-label="Send message"><span>↑</span></button>
           </div>
         </form>
