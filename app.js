@@ -46,34 +46,35 @@ function escapeHTML(value) {
 }
 function renderMarkdown(value) {
   const codeBlocks = [];
-  let source = escapeHTML(value).replace(/\\r\\n?/g, "\\n");
-  source = source.replace(/```([a-zA-Z0-9_+-]*)\\n?([\\s\\S]*?)```/g, (_, language, code) => {
-    const index = codeBlocks.push(`<pre class="answer-code"><code class="language-${language || "text"}">${code.replace(/\\n$/, "")}</code></pre>`) - 1;
-    return `\\u0000CODE${index}\\u0000`;
+  let source = escapeHTML(value).replace(/\r\n?/g, "\n");
+  const fencePattern = new RegExp("\\x60{3}([a-zA-Z0-9_+-]*)\\n?([\\s\\S]*?)\\x60{3}", "g");
+  source = source.replace(fencePattern, (_, language, code) => {
+    const index = codeBlocks.push('<pre class="answer-code"><code class="language-' + (language || "text") + '">' + code.replace(/\n$/, "") + "</code></pre>") - 1;
+    return "\u0000CODE" + index + "\u0000";
   });
   const inline = (line) => line
-    .replace(/\\[([^\\]]+)\\]\\((https?:\\/\\/[^)\\s]+)\\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
-    .replace(/`([^`]+)`/g, "<code>$1</code>")
-    .replace(/\\*\\*([^*]+)\\*\\*/g, "<strong>$1</strong>")
-    .replace(/\\*([^*]+)\\*/g, "<em>$1</em>");
-  const lines = source.split("\\n");
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
+    .replace(new RegExp("\\x60([^\\x60]+)\\x60", "g"), "<code>$1</code>")
+    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+    .replace(/\*([^*]+)\*/g, "<em>$1</em>");
+  const lines = source.split("\n");
   const html = [];
   let paragraph = [];
   let listType = "";
   const flushParagraph = () => { if (paragraph.length) { html.push("<p>" + paragraph.map(inline).join("<br>") + "</p>"); paragraph = []; } };
-  const closeList = () => { if (listType) { html.push(`</${listType}>`); listType = ""; } };
+  const closeList = () => { if (listType) { html.push("</" + listType + ">"); listType = ""; } };
   for (const line of lines) {
     const trimmed = line.trim();
-    const heading = trimmed.match(/^(#{1,3})\\s+(.+)$/);
-    const bullet = trimmed.match(/^[-*]\\s+(.+)$/);
-    const numbered = trimmed.match(/^\\d+[.)]\\s+(.+)$/);
-    const quote = trimmed.match(/^>\\s?(.*)$/);
+    const heading = trimmed.match(/^(#{1,3})\s+(.+)$/);
+    const bullet = trimmed.match(/^[-*]\s+(.+)$/);
+    const numbered = trimmed.match(/^\d+[.)]\s+(.+)$/);
+    const quote = trimmed.match(/^>\s?(.*)$/);
     if (!trimmed) { flushParagraph(); closeList(); continue; }
-    if (heading) { flushParagraph(); closeList(); const level = heading[1].length; html.push(`<h${level + 1}>${inline(heading[2])}</h${level + 1}>`); continue; }
+    if (heading) { flushParagraph(); closeList(); const level = heading[1].length + 1; html.push("<h" + level + ">" + inline(heading[2]) + "</h" + level + ">"); continue; }
     if (bullet || numbered) {
       flushParagraph();
       const nextType = bullet ? "ul" : "ol";
-      if (listType !== nextType) { closeList(); listType = nextType; html.push(`<${listType}>`); }
+      if (listType !== nextType) { closeList(); listType = nextType; html.push("<" + listType + ">"); }
       html.push("<li>" + inline((bullet || numbered)[1]) + "</li>");
       continue;
     }
@@ -82,7 +83,7 @@ function renderMarkdown(value) {
     closeList(); paragraph.push(trimmed);
   }
   flushParagraph(); closeList();
-  return html.join("").replace(/\\u0000CODE(\\d+)\\u0000/g, (_, index) => codeBlocks[Number(index)] || "");
+  return html.join("").replace(/\u0000CODE(\d+)\u0000/g, (_, index) => codeBlocks[Number(index)] || "");
 }
 function showToast(message) {
   const toast = $("toast");
