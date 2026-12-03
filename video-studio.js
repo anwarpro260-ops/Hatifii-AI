@@ -1,6 +1,6 @@
 const $ = (id) => document.getElementById(id);
 const dialog = $("videoDialog");
-const apiBase = (localStorage.getItem("hatifii.apiBaseUrl.v1") || "").trim().replace(/\\/+$/, "");
+const apiBase = (localStorage.getItem("hatifii.apiBaseUrl.v1") || "").trim().replace(/\/+$/, "");
 const apiUrl = (path) => apiBase ? apiBase + path : path;
 const fileInput = $("videoFile");
 const preview = $("videoPreview");
