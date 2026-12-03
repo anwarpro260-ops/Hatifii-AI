@@ -1,6 +1,6 @@
 # HATIFII AI
 
-> **Current research direction:** build HATIFII's own language model from random initialization. See [HATIFII Core v0](core/README.md). This is an isolated experiment on `research/hatifii-core-v1`; it does not yet power the Android app. The legacy API-backed prototype is retained separately and is not the target architecture.
+> **Current research direction:** build HATIFII's own language model from random initialization. See [HATIFII Core v0](core/README.md). This is an isolated experiment on `research/hatifii-core-v1`; it does not yet power the Android app. The existing Node app and its API-backed model adapters are legacy scaffolding only; they are not part of the new Core and should not be mistaken for our independent model.
 
 HATIFII AI is a mobile-first, chat-first AI workspace. Its primary model is **self-hosted by the project operator** through an OpenAI-compatible inference endpoint (Ollama, vLLM, or another compatible server). The chat always runs through HATIFII's own model endpoint; it does not switch to Gemini, ChatGPT, Claude or DeepSeek. HATIFII can call its built-in web-search tool when needed and return links to sources.
 
