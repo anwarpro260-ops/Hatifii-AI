@@ -2,6 +2,9 @@ import "dotenv/config";
 import http from "node:http";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import os from "node:os";
+import { mkdtemp, writeFile, readFile as readBinary, rm } from "node:fs/promises";
+import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
@@ -18,11 +21,11 @@ function json(res, status, data, extraHeaders = {}) {
   res.writeHead(status, { "Content-Type":"application/json; charset=utf-8", "Cache-Control":"no-store", "X-Content-Type-Options":"nosniff", ...extraHeaders });
   res.end(JSON.stringify(data));
 }
-async function readBody(req) {
+async function readBody(req, maxBytes = MAX_BODY) {
   let body = "";
   for await (const chunk of req) {
     body += chunk.toString("utf8");
-    if (Buffer.byteLength(body, "utf8") > MAX_BODY) throw Object.assign(new Error("Request is too large."), { status:413 });
+    if (Buffer.byteLength(body, "utf8") > maxBytes) throw Object.assign(new Error("Request is too large."), { status:413 });
   }
   try { return JSON.parse(body || "{}"); }
   catch { throw Object.assign(new Error("Request body must be valid JSON."), { status:400 }); }
@@ -112,6 +115,91 @@ async function askDeepSeek(messages, systemPrompt) {
 }
 const providers = { openai:askOpenAI, anthropic:askClaude, google:askGemini, deepseek:askDeepSeek };
 
+
+function runFFmpeg(args) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.env.FFMPEG_PATH || "ffmpeg", args, { stdio:["ignore","ignore","pipe"] });
+    let stderr = "";
+    const timer = setTimeout(() => child.kill("SIGKILL"), 180_000);
+    child.stderr.on("data", (chunk) => { stderr = (stderr + chunk.toString()).slice(-5000); });
+    child.on("error", (error) => { clearTimeout(timer); reject(Object.assign(new Error(error.code === "ENOENT" ? "FFmpeg is not installed on the server. Install FFmpeg to enable video editing." : "Could not start the video editor."), { status:503 })); });
+    child.on("close", (code) => {
+      clearTimeout(timer);
+      if (code === 0) resolve();
+      else reject(Object.assign(new Error(code === null ? "Video editing timed out." : "FFmpeg could not process this video. Check the format and try a shorter clip."), { status:code === null ? 504 : 422, detail:stderr }));
+    });
+  });
+}
+function parseEditPlan(raw) {
+  const text = String(raw || "").trim().replace(/^\uFEFF/, "");
+  const match = text.match(/\{[\s\S]*\}/);
+  if (!match) throw Object.assign(new Error("The AI could not create a valid edit plan. Please describe the edit more clearly."), { status:422 });
+  let plan;
+  try { plan = JSON.parse(match[0]); } catch { throw Object.assign(new Error("The AI returned an invalid edit plan. Try simpler instructions."), { status:422 }); }
+  const number = (value, fallback, min, max) => {
+    const n = value === null || value === undefined ? fallback : Number(value);
+    return Number.isFinite(n) && n >= min && n <= max ? n : fallback;
+  };
+  return {
+    start: number(plan.start_seconds, 0, 0, 3600),
+    end: plan.end_seconds === null ? null : number(plan.end_seconds, null, 0.1, 3600),
+    aspect: ["original","9:16","16:9","1:1"].includes(plan.aspect_ratio) ? plan.aspect_ratio : "original",
+    mute: plan.mute === true,
+    speed: [0.5,0.75,1,1.25,1.5,2].includes(Number(plan.speed)) ? Number(plan.speed) : 1,
+    brightness: number(plan.brightness, 0, -0.2, 0.2),
+    contrast: number(plan.contrast, 1, 0.8, 1.2),
+    saturation: number(plan.saturation, 1, 0, 2)
+  };
+}
+async function editVideo(body) {
+  const provider = providers[body.provider];
+  if (!provider) throw Object.assign(new Error("Choose a supported AI provider."), { status:400 });
+  if (typeof body.prompt !== "string" || !body.prompt.trim() || body.prompt.length > 1000) throw Object.assign(new Error("Write video editing instructions (maximum 1,000 characters)."), { status:400 });
+  if (typeof body.video !== "string" || body.video.length < 100 || body.video.length > 34 * 1024 * 1024 || !/^[A-Za-z0-9+/]+={0,2}$/.test(body.video)) throw Object.assign(new Error("Video upload is invalid or exceeds the 25 MB limit."), { status:413 });
+  const extension = path.extname(String(body.filename || "").toLowerCase());
+  if (![".mp4",".mov",".webm"].includes(extension)) throw Object.assign(new Error("Only MP4, MOV, and WebM videos are supported."), { status:415 });
+  const input = Buffer.from(body.video, "base64");
+  if (!input.length || input.length > 25 * 1024 * 1024) throw Object.assign(new Error("Video must be smaller than 25 MB."), { status:413 });
+  const plannerPrompt = [
+    "You are a constrained video-edit planning engine. Convert the user's request into JSON only; no markdown or explanation.",
+    "Schema: {start_seconds:number,end_seconds:number|null,aspect_ratio:'original'|'9:16'|'16:9'|'1:1',mute:boolean,speed:number,brightness:number,contrast:number,saturation:number}.",
+    "Only these edits are supported. start_seconds 0..3600. end_seconds null or greater than start_seconds and <=3600. speed must be one of 0.5,0.75,1,1.25,1.5,2. brightness -0.2..0.2. contrast 0.8..1.2. saturation 0..2.",
+    "Use defaults when not requested: start_seconds 0, end_seconds null, aspect_ratio original, mute false, speed 1, brightness 0, contrast 1, saturation 1.",
+    "Never invent unsupported effects. If user requests something unsupported, preserve defaults for that part."
+  ].join(" ");
+  const rawPlan = await provider([{role:"user",content:body.prompt.trim()}], plannerPrompt);
+  const plan = parseEditPlan(rawPlan);
+  if (plan.end !== null && plan.end <= plan.start) throw Object.assign(new Error("The end time must be after the start time."), { status:422 });
+  const workdir = await mkdtemp(path.join(os.tmpdir(), "hatifii-video-"));
+  const inputPath = path.join(workdir, "input" + extension);
+  const outputPath = path.join(workdir, "edited.mp4");
+  try {
+    await writeFile(inputPath, input, { flag:"wx", mode:0o600 });
+    const args = ["-hide_banner","-loglevel","error","-y"];
+    if (plan.start > 0) args.push("-ss", String(plan.start));
+    args.push("-i", inputPath);
+    if (plan.end !== null) args.push("-t", String(plan.end - plan.start));
+    const filters = [];
+    if (plan.aspect === "9:16") filters.push("scale=1080:1920:force_original_aspect_ratio=increase","crop=1080:1920");
+    if (plan.aspect === "16:9") filters.push("scale=1920:1080:force_original_aspect_ratio=increase","crop=1920:1080");
+    if (plan.aspect === "1:1") filters.push("scale=1080:1080:force_original_aspect_ratio=increase","crop=1080:1080");
+    if (plan.brightness !== 0 || plan.contrast !== 1 || plan.saturation !== 1) filters.push("eq=brightness=" + plan.brightness + ":contrast=" + plan.contrast + ":saturation=" + plan.saturation);
+    if (plan.speed !== 1) filters.push("setpts=" + (1 / plan.speed) + "*PTS");
+    if (filters.length) args.push("-vf", filters.join(","));
+    args.push("-map","0:v:0");
+    if (!plan.mute) {
+      args.push("-map","0:a?");
+      if (plan.speed !== 1) args.push("-filter:a","atempo=" + plan.speed);
+      args.push("-c:a","aac");
+    } else args.push("-an");
+    args.push("-c:v","libx264","-preset","veryfast","-crf","23","-pix_fmt","yuv420p","-movflags","+faststart",outputPath);
+    await runFFmpeg(args);
+    const output = await readBinary(outputPath);
+    if (output.length > 45 * 1024 * 1024) throw Object.assign(new Error("The edited video is too large to return. Try a shorter or lower-resolution clip."), { status:413 });
+    return { video:output.toString("base64"), filename:"hatifii-edited-video.mp4", plan };
+  } finally { await rm(workdir, { recursive:true, force:true }); }
+}
+
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, `http://${req.headers.host || "localhost"}`);
@@ -120,6 +208,12 @@ const server = http.createServer(async (req, res) => {
         openai:Boolean(process.env.OPENAI_API_KEY), anthropic:Boolean(process.env.ANTHROPIC_API_KEY),
         google:Boolean(process.env.GOOGLE_API_KEY), deepseek:Boolean(process.env.DEEPSEEK_API_KEY)
       } });
+    }
+    if (req.method === "POST" && url.pathname === "/api/video/edit") {
+      if (!rateLimit(req, res)) return;
+      const body = await readBody(req, 35 * 1024 * 1024);
+      const result = await editVideo(body);
+      return json(res, 200, result);
     }
     if (req.method === "POST" && url.pathname === "/api/chat") {
       if (!rateLimit(req, res)) return;
