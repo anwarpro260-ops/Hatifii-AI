@@ -1,0 +1,25 @@
+services:
+  ollama:
+    image: ollama/ollama:latest
+    restart: unless-stopped
+    volumes:
+      - ollama_data:/root/.ollama
+    # Configure NVIDIA Container Toolkit on the host for GPU acceleration.
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      - ollama
+    ports:
+      - "3000:3000"
+    environment:
+      PORT: "3000"
+      HATIFII_AI_BASE_URL: "http://ollama:11434/v1"
+      HATIFII_AI_MODEL: "${HATIFII_AI_MODEL:-qwen2.5:7b}"
+      FFMPEG_PATH: "ffmpeg"
+    init: true
+    # Ollama is intentionally not published as a public host port.
+
+volumes:
+  ollama_data:
