@@ -3,7 +3,7 @@ const ACTIVE_KEY = "hatifii.activeConversation.v1";
 const PROMPT_KEY = "hatifii.systemPrompt.v1";
 const API_BASE_KEY = "hatifii.apiBaseUrl.v1";
 function apiUrl(path) {
-  const base = (localStorage.getItem(API_BASE_KEY) || "").trim().replace(/\\/+$/, "");
+  const base = (localStorage.getItem(API_BASE_KEY) || "").trim().replace(/\/+$/, "");
   return base ? base + path : path;
 }
 const $ = (id) => document.getElementById(id);
