@@ -136,42 +136,6 @@ async function askHatifii(messages, systemPrompt) {
   const final=await providerFetch(\`\${base}/chat/completions\`,{method:"POST",headers,body:JSON.stringify({model,messages:thread,temperature:0.4,stream:false})});
   return final.choices?.[0]?.message?.content || "I could not complete the request.";
 }
-async function askOpenAI(messages, systemPrompt) {
-  if (!process.env.OPENAI_API_KEY) throw Object.assign(new Error("OpenAI is not configured. Add OPENAI_API_KEY to the server environment."), { status:503 });
-  const system = systemPrompt || "You are HATIFII AI, a helpful multilingual assistant. Reply in the language used by the user.";
-  const data = await providerFetch("https://api.openai.com/v1/chat/completions", {
-    method:"POST", headers:{ "Authorization":`Bearer ${process.env.OPENAI_API_KEY}`, "Content-Type":"application/json" },
-    body:JSON.stringify({ model:process.env.OPENAI_MODEL || "gpt-4o-mini", messages:[{ role:"system", content:system }, ...messages], temperature:0.7 })
-  });
-  return data.choices?.[0]?.message?.content || "";
-}
-async function askClaude(messages, systemPrompt) {
-  if (!process.env.ANTHROPIC_API_KEY) throw Object.assign(new Error("Claude is not configured. Add ANTHROPIC_API_KEY to the server environment."), { status:503 });
-  const data = await providerFetch("https://api.anthropic.com/v1/messages", {
-    method:"POST", headers:{ "x-api-key":process.env.ANTHROPIC_API_KEY, "anthropic-version":"2023-06-01", "Content-Type":"application/json" },
-    body:JSON.stringify({ model:process.env.ANTHROPIC_MODEL || "claude-3-5-haiku-latest", max_tokens:2048, system:systemPrompt || "You are HATIFII AI, a helpful multilingual assistant. Reply in the language used by the user.", messages })
-  });
-  return (data.content || []).filter((part) => part.type === "text").map((part) => part.text).join("\n");
-}
-async function askGemini(messages, systemPrompt) {
-  if (!process.env.GOOGLE_API_KEY) throw Object.assign(new Error("Gemini is not configured. Add GOOGLE_API_KEY to the server environment."), { status:503 });
-  const contents = messages.map((message) => ({ role:message.role === "assistant" ? "model" : "user", parts:[{ text:message.content }] }));
-  const model = process.env.GOOGLE_MODEL || "gemini-2.0-flash";
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(process.env.GOOGLE_API_KEY)}`;
-  const data = await providerFetch(url, { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify({
-    systemInstruction:{ parts:[{ text:systemPrompt || "You are HATIFII AI, a helpful multilingual assistant. Reply in the language used by the user." }] }, contents
-  }) });
-  return (data.candidates?.[0]?.content?.parts || []).map((part) => part.text || "").join("\n");
-}
-async function askDeepSeek(messages, systemPrompt) {
-  if (!process.env.DEEPSEEK_API_KEY) throw Object.assign(new Error("DeepSeek is not configured. Add DEEPSEEK_API_KEY to the server environment."), { status:503 });
-  const data = await providerFetch("https://api.deepseek.com/chat/completions", {
-    method:"POST", headers:{ "Authorization":`Bearer ${process.env.DEEPSEEK_API_KEY}`, "Content-Type":"application/json" },
-    body:JSON.stringify({ model:process.env.DEEPSEEK_MODEL || "deepseek-chat", messages:[{ role:"system", content:systemPrompt || "You are HATIFII AI, a helpful multilingual assistant. Reply in the language used by the user." }, ...messages], temperature:0.7 })
-  });
-  return data.choices?.[0]?.message?.content || "";
-}
-const providers = { hatifii:askHatifii, openai:askOpenAI, anthropic:askClaude, google:askGemini, deepseek:askDeepSeek };
 
 
 function runFFmpeg(args) {
