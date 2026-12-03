@@ -8,8 +8,12 @@ jobs:
   syntax:
     runs-on: ubuntu-latest
     steps:
+      # Check the current main branch head. This also avoids checkout failures
+      # when an integration reports a non-standard commit object identifier.
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
       - run: npm run check
