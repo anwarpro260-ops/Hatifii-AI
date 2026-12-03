@@ -4,7 +4,7 @@ This directory is an isolated research prototype. It does not call OpenAI, Gemin
 
 ## What this experiment is
 
-A small decoder-only Transformer language model, implemented with PyTorch and trained from randomly initialized weights on the project's own conversation examples. It learns next-byte prediction from UTF-8 text. The tokenizer is deliberately simple and transparent: every UTF-8 byte is a token, plus three control tokens.
+A small decoder-only Transformer language model, implemented with PyTorch and trained from randomly initialized weights on the project's own conversation examples. It learns next-byte prediction from UTF-8 text. The tokenizer is deliberately simple and transparent: every UTF-8 byte is a token, plus four control tokens. A dedicated assistant-turn token ends each reply, while a separate end-of-conversation token closes each training dialogue. This lets the chat loop retain multi-turn context.
 
 This is a genuine from-scratch training experiment, not a pretrained model and not a ChatGPT-level assistant. The starter corpus is tiny, so the first checkpoint is only a proof that the training and generation pipeline works. It will not reliably answer arbitrary questions. Better language ability requires a much larger, carefully licensed corpus, substantial compute, evaluation, and repeated training.
 
@@ -31,7 +31,8 @@ Training is intended for a PC or GPU host, not a low-memory Android phone. The s
 
 1. UTF-8 byte tokenizer — no external tokenizer or pretrained vocabulary.
 2. Causal Transformer — random initialization, causal attention, next-token loss.
-3. Conversation serialization — explicit user/assistant boundaries and end-of-turn token.
+3. Conversation serialization — explicit user/assistant boundaries, an assistant-turn token, and a separate conversation-end token.
+4. Multi-turn context — the terminal chat keeps earlier turns until `/reset`, within the model's context window.
 4. Sampling — temperature and top-k decoding.
 5. Evaluation — held-out prompts and human review should be added as the dataset grows.
 
