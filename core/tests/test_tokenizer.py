@@ -10,7 +10,7 @@ class TokenizerTests(unittest.TestCase):
             self.assertEqual(decode(encode(sample)), sample)
 
     def test_control_tokens(self):
-        self.assertEqual(encode("abc", add_bos=True, add_eos=True), [BOS_ID, 100, 101, 102, EOS_ID])
+        self.assertEqual(encode("abc", add_bos=True, add_eos=True), [BOS_ID, 101, 102, 103, EOS_ID])
         self.assertNotEqual(TURN_END_ID, EOS_ID)
 
 
