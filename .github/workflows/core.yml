@@ -1,0 +1,60 @@
+name: HATIFII Core prototype checks
+
+on:
+  push:
+    branches: [research/hatifii-core-v1]
+  pull_request:
+    branches: [main]
+
+jobs:
+  core-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download research branch source
+        run: mkdir source && curl -fsSL https://codeload.github.com/anwarpro260-ops/Hatifii-AI/tar.gz/${GITHUB_SHA} | tar -xz --strip-components=1 -C source
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile Python source
+        working-directory: source
+        run: python -m compileall -q core
+      - name: Run tokenizer and dataset tests
+        working-directory: source
+        run: python -m unittest discover -s core/tests -v
+      - name: Validate training and held-out corpora
+        working-directory: source
+        run: python -c "from core.data import load_conversations; print('training:', len(load_conversations('core/data/seed_conversations.jsonl'))); print('evaluation:', len(load_conversations('core/data/evaluation.jsonl')))"
+
+  model-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download exact source commit
+        run: mkdir source && curl -fsSL "https://codeload.github.com/anwarpro260-ops/Hatifii-AI/tar.gz/${GITHUB_SHA}" | tar -xz --strip-components=1 -C source
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install CPU PyTorch
+        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu torch
+      - name: Run a tiny real training smoke test
+        working-directory: source
+        run: python core/train.py --steps 2 --batch-size 2 --device cpu --log-every 1 --checkpoint /tmp/hatifii-core-smoke.pt
+      - name: Verify checkpoint exists
+        run: test -s /tmp/hatifii-core-smoke.pt
+      - name: Smoke-test local generation
+        working-directory: source
+        run: |
+          python - <<'PY'
+          import torch
+          from core.model import HatifiiLanguageModel, ModelConfig
+          from core.tokenizer import BOS_ID, encode
+          payload = torch.load("/tmp/hatifii-core-smoke.pt", map_location="cpu", weights_only=False)
+          model = HatifiiLanguageModel(ModelConfig(**payload["model_config"]))
+          model.load_state_dict(payload["model_state"])
+          prompt = torch.tensor([[BOS_ID] + encode("<|user|>\nSalam\n<|assistant|>\n")], dtype=torch.long)
+          output = model.generate(prompt, max_new_tokens=8)
+          assert output.shape[1] > prompt.shape[1]
+          print("Local generation passed; generated token count:", output.shape[1] - prompt.shape[1])
+          PY
+      - name: Measure held-out next-byte loss
+        working-directory: source
+        run: python core/evaluate.py --checkpoint /tmp/hatifii-core-smoke.pt --device cpu
