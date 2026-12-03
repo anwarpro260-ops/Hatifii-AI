@@ -1,30 +1,43 @@
 const STORAGE_KEY = "hatifii.conversations.v1";
 const ACTIVE_KEY = "hatifii.activeConversation.v1";
+const PROVIDER_KEY = "hatifii.provider.v1";
+const PROMPT_KEY = "hatifii.systemPrompt.v1";
 const $ = (id) => document.getElementById(id);
+const PROVIDERS = ["openai", "anthropic", "google", "deepseek"];
 
 const state = {
   conversations: loadConversations(),
   activeId: localStorage.getItem(ACTIVE_KEY) || null,
-  busy: false
+  busy: false,
+  systemPrompt: localStorage.getItem(PROMPT_KEY) || ""
 };
 
 function loadConversations() {
   try {
     const value = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-    return Array.isArray(value) ? value : [];
+    if (!Array.isArray(value)) return [];
+    return value.filter((item) => item && typeof item.id === "string" && typeof item.title === "string" && Array.isArray(item.messages))
+      .map((item) => ({
+        id: item.id.slice(0, 100), title: item.title.slice(0, 120),
+        createdAt: Number(item.createdAt) || Date.now(), updatedAt: Number(item.updatedAt) || Date.now(),
+        messages: item.messages.filter((m) => m && ["user", "assistant"].includes(m.role) && typeof m.content === "string")
+          .slice(-200).map((m) => ({ role: m.role, content: m.content.slice(0, 20000), createdAt: Number(m.createdAt) || Date.now(), error: Boolean(m.error) }))
+      }));
   } catch { return []; }
 }
 function persist() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state.conversations));
-  if (state.activeId) localStorage.setItem(ACTIVE_KEY, state.activeId);
-  else localStorage.removeItem(ACTIVE_KEY);
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state.conversations));
+    if (state.activeId) localStorage.setItem(ACTIVE_KEY, state.activeId);
+    else localStorage.removeItem(ACTIVE_KEY);
+  } catch {
+    showToast("Storage is full. Export a backup and remove old chats.");
+  }
 }
 function makeId() {
   return globalThis.crypto?.randomUUID?.() || `chat-${Date.now()}-${Math.random().toString(16).slice(2)}`;
 }
-function activeConversation() {
-  return state.conversations.find((item) => item.id === state.activeId) || null;
-}
+function activeConversation() { return state.conversations.find((item) => item.id === state.activeId) || null; }
 function escapeHTML(value) {
   return String(value).replace(/[&<>"']/g, (char) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" })[char]);
 }
@@ -33,27 +46,34 @@ function showToast(message) {
   toast.textContent = message;
   toast.classList.add("show");
   clearTimeout(showToast.timer);
-  showToast.timer = setTimeout(() => toast.classList.remove("show"), 2300);
+  showToast.timer = setTimeout(() => toast.classList.remove("show"), 2600);
 }
 function createConversation() {
   const conversation = { id: makeId(), title: "New conversation", createdAt: Date.now(), updatedAt: Date.now(), messages: [] };
   state.conversations.unshift(conversation);
   state.activeId = conversation.id;
-  persist();
-  render();
-  $("messageInput").focus();
+  persist(); render(); $("messageInput").focus(); closeSidebar();
 }
 function setActive(id) {
-  state.activeId = id;
-  persist();
-  render();
-  closeSidebar();
+  if (state.busy) { showToast("Wait for the current reply to finish first."); return; }
+  state.activeId = id; persist(); render(); closeSidebar();
 }
 function deleteConversation(id) {
+  if (state.busy && state.activeId === id) { showToast("Wait for the current reply to finish first."); return; }
+  const conversation = state.conversations.find((item) => item.id === id);
+  if (!conversation || !confirm(`Delete "${conversation.title}"?`)) return;
   state.conversations = state.conversations.filter((item) => item.id !== id);
   if (state.activeId === id) state.activeId = state.conversations[0]?.id || null;
-  persist();
-  render();
+  persist(); render();
+}
+function renameConversation(id) {
+  const conversation = state.conversations.find((item) => item.id === id);
+  if (!conversation) return;
+  const title = prompt("Conversation name:", conversation.title);
+  if (title === null) return;
+  const clean = title.trim().replace(/\s+/g, " ").slice(0, 80);
+  if (!clean) { showToast("Name cannot be empty."); return; }
+  conversation.title = clean; conversation.updatedAt = Date.now(); persist(); render();
 }
 function renameFromFirstMessage(conversation) {
   if (conversation.title !== "New conversation") return;
@@ -66,6 +86,7 @@ function renderHistory() {
   $("historyList").innerHTML = items.length ? items.map((item) => `
     <div class="history-item ${item.id === state.activeId ? "active" : ""}" data-id="${escapeHTML(item.id)}">
       <span class="history-symbol">◷</span><span class="history-title">${escapeHTML(item.title)}</span>
+      <button class="rename-chat" data-rename="${escapeHTML(item.id)}" aria-label="Rename conversation" title="Rename">✎</button>
       <button class="delete-chat" data-delete="${escapeHTML(item.id)}" aria-label="Delete conversation" title="Delete">×</button>
     </div>`).join("") : `<div class="history-empty">${query ? "No matching conversations." : "Your conversations will appear here."}</div>`;
 }
@@ -75,6 +96,7 @@ function renderMessages() {
   $("welcomeScreen").hidden = hasMessages;
   $("messages").hidden = !hasMessages;
   $("topbarTitle").textContent = conversation?.title || "New conversation";
+  $("exportChatButton").disabled = !hasMessages;
   if (!hasMessages) { $("messages").innerHTML = ""; return; }
   $("messages").innerHTML = conversation.messages.map((message) => `
     <article class="message ${message.role === "user" ? "user" : "assistant"}">
@@ -84,49 +106,71 @@ function renderMessages() {
     </article>`).join("");
   $("chatScroll").scrollTop = $("chatScroll").scrollHeight;
 }
-function render() {
-  renderHistory();
-  renderMessages();
+function render() { renderHistory(); renderMessages(); }
+function openSidebar() { $("sidebar").classList.add("open"); $("mobileOverlay").classList.add("show"); }
+function closeSidebar() { $("sidebar").classList.remove("open"); $("mobileOverlay").classList.remove("show"); }
+function downloadJSON(filename, data) {
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url; anchor.download = filename; anchor.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-function openSidebar() {
-  $("sidebar").classList.add("open");
-  $("mobileOverlay").classList.add("show");
+function exportCurrentChat() {
+  const conversation = activeConversation();
+  if (!conversation?.messages.length) { showToast("This conversation is empty."); return; }
+  downloadJSON(`hatifii-chat-${new Date().toISOString().slice(0,10)}.json`, { format: "hatifii-chat", version: 1, conversation });
 }
-function closeSidebar() {
-  $("sidebar").classList.remove("open");
-  $("mobileOverlay").classList.remove("show");
+function exportAllChats() {
+  downloadJSON(`hatifii-backup-${new Date().toISOString().slice(0,10)}.json`, {
+    format: "hatifii-backup", version: 1, exportedAt: new Date().toISOString(), conversations: state.conversations
+  });
+  showToast("Backup exported.");
+}
+async function importBackup(file) {
+  if (!file) return;
+  if (file.size > 5 * 1024 * 1024) { showToast("Backup is too large (maximum 5 MB)."); return; }
+  try {
+    const data = JSON.parse(await file.text());
+    const imported = data.format === "hatifii-chat" ? [data.conversation] : data.conversations;
+    if (!Array.isArray(imported) || imported.length > 500) throw new Error("This is not a valid HATIFII backup.");
+    const safe = imported.filter((item) => item && typeof item.title === "string" && Array.isArray(item.messages))
+      .map((item) => ({
+        id: makeId(), title: item.title.trim().slice(0, 80) || "Imported chat",
+        createdAt: Number(item.createdAt) || Date.now(), updatedAt: Number(item.updatedAt) || Date.now(),
+        messages: item.messages.filter((m) => m && ["user", "assistant"].includes(m.role) && typeof m.content === "string")
+          .slice(-200).map((m) => ({ role: m.role, content: m.content.slice(0, 20000), createdAt: Number(m.createdAt) || Date.now() }))
+      }));
+    if (!safe.length) throw new Error("No valid conversations were found in this file.");
+    state.conversations = [...safe, ...state.conversations].slice(0, 500);
+    state.activeId = safe[0].id; persist(); render();
+    showToast(`Imported ${safe.length} conversation(s).`);
+  } catch (error) { showToast(error.message || "Could not import this backup."); }
+  finally { $("importFile").value = ""; }
 }
 async function sendMessage(text) {
   if (state.busy || !text.trim()) return;
   if (!activeConversation()) createConversation();
   const conversation = activeConversation();
-  const userMessage = { role: "user", content: text.trim(), createdAt: Date.now() };
-  conversation.messages.push(userMessage);
+  conversation.messages.push({ role: "user", content: text.trim(), createdAt: Date.now() });
   renameFromFirstMessage(conversation);
   conversation.updatedAt = Date.now();
   state.conversations.sort((a, b) => b.updatedAt - a.updatedAt);
-  persist();
-  $("messageInput").value = "";
-  resizeInput();
-  render();
+  persist(); $("messageInput").value = ""; resizeInput(); render();
 
-  state.busy = true;
-  $("sendButton").disabled = true;
+  state.busy = true; $("sendButton").disabled = true;
   const pending = document.createElement("article");
-  pending.className = "message assistant";
-  pending.id = "pendingReply";
+  pending.className = "message assistant"; pending.id = "pendingReply";
   pending.innerHTML = '<div class="message-avatar">H</div><div class="message-body"><div class="message-label">HATIFII AI</div><div class="typing"><i></i><i></i><i></i></div></div>';
-  $("messages").appendChild(pending);
-  $("messages").hidden = false;
-  $("welcomeScreen").hidden = true;
+  $("messages").appendChild(pending); $("messages").hidden = false; $("welcomeScreen").hidden = true;
   $("chatScroll").scrollTop = $("chatScroll").scrollHeight;
 
   try {
     const response = await fetch("/api/chat", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
+      method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         provider: $("providerSelect").value,
+        systemPrompt: state.systemPrompt,
         messages: conversation.messages.map(({ role, content }) => ({ role, content }))
       })
     });
@@ -136,12 +180,8 @@ async function sendMessage(text) {
   } catch (error) {
     conversation.messages.push({ role: "assistant", content: error.message || "Could not reach the AI server.", error: true, createdAt: Date.now() });
   } finally {
-    state.busy = false;
-    $("sendButton").disabled = false;
-    conversation.updatedAt = Date.now();
-    persist();
-    render();
-    $("messageInput").focus();
+    state.busy = false; $("sendButton").disabled = false;
+    conversation.updatedAt = Date.now(); persist(); render(); $("messageInput").focus();
   }
 }
 function resizeInput() {
@@ -149,6 +189,20 @@ function resizeInput() {
   input.style.height = "auto";
   input.style.height = Math.min(input.scrollHeight, 180) + "px";
 }
+async function checkServices() {
+  try {
+    const response = await fetch("/api/health", { cache: "no-store" });
+    const data = await response.json();
+    const available = data.providers && Object.values(data.providers).some(Boolean);
+    $("serviceIndicator").classList.toggle("service-offline", !available);
+    $("serviceIndicator").title = available ? "At least one AI provider is configured" : "No AI provider API key is configured";
+    $("serviceIndicator").setAttribute("aria-label", available ? "AI provider configured" : "No AI provider configured");
+  } catch {
+    $("serviceIndicator").classList.add("service-offline");
+    $("serviceIndicator").title = "Cannot reach the HATIFII server";
+  }
+}
+
 $("newChatButton").addEventListener("click", createConversation);
 $("newChatTop").addEventListener("click", createConversation);
 $("openSidebar").addEventListener("click", openSidebar);
@@ -156,32 +210,42 @@ $("closeSidebar").addEventListener("click", closeSidebar);
 $("searchConversations").addEventListener("input", renderHistory);
 $("clearSearch").addEventListener("click", () => { $("searchConversations").value = ""; renderHistory(); });
 $("historyList").addEventListener("click", (event) => {
+  const renameButton = event.target.closest("[data-rename]");
+  if (renameButton) { event.stopPropagation(); renameConversation(renameButton.dataset.rename); return; }
   const deleteButton = event.target.closest("[data-delete]");
   if (deleteButton) { event.stopPropagation(); deleteConversation(deleteButton.dataset.delete); return; }
   const item = event.target.closest("[data-id]");
   if (item) setActive(item.dataset.id);
 });
-$("chatForm").addEventListener("submit", (event) => {
-  event.preventDefault();
-  sendMessage($("messageInput").value);
-});
+$("chatForm").addEventListener("submit", (event) => { event.preventDefault(); sendMessage($("messageInput").value); });
 $("messageInput").addEventListener("input", resizeInput);
 $("messageInput").addEventListener("keydown", (event) => {
   if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); $("chatForm").requestSubmit(); }
 });
 document.querySelectorAll("[data-prompt]").forEach((button) => button.addEventListener("click", () => {
-  $("messageInput").value = button.dataset.prompt;
-  resizeInput();
-  $("messageInput").focus();
+  $("messageInput").value = button.dataset.prompt; resizeInput(); $("messageInput").focus();
 }));
-$("aboutButton").addEventListener("click", () => showToast("No account required. Your chat history is stored on this device."));
+$("providerSelect").value = localStorage.getItem(PROVIDER_KEY) || "openai";
+$("providerSelect").addEventListener("change", () => localStorage.setItem(PROVIDER_KEY, $("providerSelect").value));
+$("exportChatButton").addEventListener("click", exportCurrentChat);
+$("backupButton").addEventListener("click", exportAllChats);
+$("exportAllButton").addEventListener("click", exportAllChats);
+$("importButton").addEventListener("click", () => $("importFile").click());
+$("importFile").addEventListener("change", (event) => importBackup(event.target.files?.[0]));
+$("settingsButton").addEventListener("click", () => {
+  $("systemPrompt").value = state.systemPrompt;
+  $("settingsDialog").showModal();
+});
+$("saveSettingsButton").addEventListener("click", () => {
+  state.systemPrompt = $("systemPrompt").value.trim().slice(0, 3000);
+  localStorage.setItem(PROMPT_KEY, state.systemPrompt);
+  $("settingsDialog").close(); showToast("Settings saved on this device.");
+});
+$("settingsForm").addEventListener("submit", (event) => event.preventDefault());
 const overlay = document.createElement("div");
-overlay.id = "mobileOverlay";
-overlay.className = "mobile-overlay";
-document.body.appendChild(overlay);
+overlay.id = "mobileOverlay"; overlay.className = "mobile-overlay"; document.body.appendChild(overlay);
 overlay.addEventListener("click", closeSidebar);
 
-if (!state.activeId || !state.conversations.some((item) => item.id === state.activeId)) {
-  state.activeId = state.conversations[0]?.id || null;
-}
-render();
+if (!state.activeId || !state.conversations.some((item) => item.id === state.activeId)) state.activeId = state.conversations[0]?.id || null;
+render(); checkServices();
+if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
