@@ -28,19 +28,28 @@ Restart the server after setting these variables. The API key must stay on the s
 
 **Billing note:** OpenAI API usage is separate from a ChatGPT subscription and is charged by API token usage; web-search tool calls may also have separate charges. Review current pricing and set an API usage limit before testing. The project cannot use a ChatGPT subscription as an API key.
 
-## Run your own model with Ollama (Docker)
-Requirements: Docker + Docker Compose, and enough RAM/compute for the model. A 7B model can be slow on CPU; a GPU server is recommended.
+## Run HATIFII with GPT-6.2 Astra (Docker)
 
-1. Copy `.env.example` to `.env` and set a private random `SEARXNG_SECRET` before any public deployment.
-2. Start the complete stack:
+Requirements: Docker + Docker Compose and an OpenAI API key with API billing enabled.
+
+1. Copy `.env.example` to `.env`.
+2. Add your private API key to `OPENAI_API_KEY` and set a long random `SEARXNG_SECRET`.
+3. Start HATIFII:
    ```bash
    docker compose up -d --build
    ```
-   Docker Compose starts Ollama, automatically downloads the configured model (about several GB), starts SearXNG with JSON search enabled, and then starts HATIFII.
-3. Open `http://localhost:3000`. The app connects directly to **HATIFII AI**; there is no third-party model selector.
-4. Check startup progress with `docker compose logs -f ollama-model app`. The first model download can take time.
+   This starts the HATIFII server and private SearXNG service. GPT-6.2 Astra is accessed securely from the server through the OpenAI Responses API; the key is never sent to the app.
+4. Open `http://localhost:3000` and start chatting. The app uses HATIFII's backend, configured with GPT-6.2 Astra as its reasoning engine.
 
-The model runs on infrastructure you control. HATIFII does not call Gemini for its main chat responses. A machine with sufficient RAM or a GPU is strongly recommended; a 7B model may be very slow or fail on a low-memory computer. The repository ZIP is source code, not an Android APK, and the AI cannot run on a phone by itself without a hosted model server.
+## Use the self-hosted Qwen model instead
+
+For a local model, set `HATIFII_PROVIDER=ollama` in `.env`, then start the local-model profile:
+```bash
+docker compose --profile local-model up -d --build
+```
+This starts Ollama, downloads the configured Qwen model (several GB), and runs HATIFII with that self-hosted model. A 7B model can be slow on CPU; a GPU server is recommended.
+
+The repository ZIP is source code, not an Android APK, and the AI cannot run on a phone by itself without a hosted model server.
 
 ## Use a remote GPU inference server
 Set these server-side environment variables:
