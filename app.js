@@ -101,14 +101,14 @@ function renderMessages() {
     <article class="message ${message.role === "user" ? "user" : "assistant"}">
       <div class="message-avatar">${message.role === "user" ? "Y" : "H"}</div>
       <div class="message-body"><div class="message-label">${message.role === "user" ? "You" : "HATIFII AI"}</div>
-      <div class="message-content ${message.error ? "error" : ""}">${escapeHTML(message.content)}</div>${message.role === "assistant" && /```(?:html|HTML)\\s+[\\s\\S]*?```/.test(message.content) ? `<button class="subtle-button artifact-download" type="button" data-download-html="${index}">↓ Download HTML file</button>` : ""}</div>
+      <div class="message-content ${message.error ? "error" : ""}">${escapeHTML(message.content)}</div>${message.role === "assistant" && /```(?:html|HTML)\s+[\s\S]*?```/.test(message.content) ? `<button class="subtle-button artifact-download" type="button" data-download-html="${index}">↓ Download HTML file</button>` : ""}</div>
     </article>`).join("");
   $("chatScroll").scrollTop = $("chatScroll").scrollHeight;
 }
 function downloadHtmlArtifact(index) {
   const conversation = activeConversation();
   const message = conversation?.messages?.[index];
-  const match = message?.content?.match(/```(?:html)?\\s*([\\s\\S]*?)```/i);
+  const match = message?.content?.match(/```(?:html)?\s*([\s\S]*?)```/i);
   if (!match) { showToast("No HTML code block found in this answer."); return; }
   const blob = new Blob([match[1].trim()], { type:"text/html;charset=utf-8" });
   const url = URL.createObjectURL(blob);
