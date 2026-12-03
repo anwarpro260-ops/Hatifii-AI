@@ -1,5 +1,5 @@
-const CACHE = "hatifii-shell-v1";
-const SHELL = ["/", "/index.html", "/styles.css", "/app.js", "/manifest.webmanifest", "/icon.svg"];
+const CACHE = "hatifii-shell-v2";
+const SHELL = ["/", "/index.html", "/styles.css", "/app.js", "/video-studio.js", "/manifest.webmanifest", "/icon.svg"];
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)));
   self.skipWaiting();
