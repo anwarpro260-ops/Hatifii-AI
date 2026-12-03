@@ -16,17 +16,16 @@ HATIFII AI is a mobile-first, chat-first AI workspace. Its primary model is **se
 ## Run your own model with Ollama (Docker)
 Requirements: Docker + Docker Compose, and enough RAM/compute for the model. A 7B model can be slow on CPU; a GPU server is recommended.
 
-1. Start the app and Ollama:
+1. Copy `.env.example` to `.env` and set a private random `SEARXNG_SECRET` before any public deployment.
+2. Start the complete stack:
    ```bash
    docker compose up -d --build
    ```
-2. Download the model into Ollama:
-   ```bash
-   docker compose exec ollama ollama pull qwen2.5:7b
-   ```
+   Docker Compose starts Ollama, automatically downloads the configured model (about several GB), starts SearXNG with JSON search enabled, and then starts HATIFII.
 3. Open `http://localhost:3000`. The app connects directly to **HATIFII AI**; there is no third-party model selector.
+4. Check startup progress with `docker compose logs -f ollama-model app`. The first model download can take time.
 
-The model runs on infrastructure you control. HATIFII does not call Gemini for its main chat responses.
+The model runs on infrastructure you control. HATIFII does not call Gemini for its main chat responses. A machine with sufficient RAM or a GPU is strongly recommended; a 7B model may be very slow or fail on a low-memory computer. The repository ZIP is source code, not an Android APK, and the AI cannot run on a phone by itself without a hosted model server.
 
 ## Use a remote GPU inference server
 Set these server-side environment variables:
