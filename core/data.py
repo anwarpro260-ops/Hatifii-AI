@@ -5,8 +5,6 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-import torch
-
 try:
     from .tokenizer import BOS_ID, EOS_ID, encode
 except ImportError:
@@ -46,8 +44,10 @@ def make_batch(
     data: list[int],
     batch_size: int,
     block_size: int,
-    device: torch.device,
-) -> tuple[torch.Tensor, torch.Tensor]:
+    device,
+):
+    import torch
+
     if len(data) <= block_size + 1:
         raise ValueError("Training corpus must contain more tokens than block_size + 1")
     starts = torch.randint(0, len(data) - block_size - 1, (batch_size,))
