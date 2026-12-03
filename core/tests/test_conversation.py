@@ -19,9 +19,12 @@ class ConversationContextTests(unittest.TestCase):
         context.add_turn("old user " * 4, "old answer " * 4)
         context.add_turn("recent user", "recent answer")
         prompt = context.build_prompt("current question")
-        self.assertNotIn(encode("old user")[0], prompt)
-        self.assertIn(encode("recent user")[0], prompt)
-        self.assertIn(encode("current question")[0], prompt)
+        def contains_sequence(haystack, needle):
+            return any(haystack[index:index + len(needle)] == needle for index in range(len(haystack) - len(needle) + 1))
+
+        self.assertFalse(contains_sequence(prompt, encode("old user " * 4)))
+        self.assertTrue(contains_sequence(prompt, encode("recent user")))
+        self.assertTrue(contains_sequence(prompt, encode("current question")))
 
     def test_reset_clears_context(self):
         context = ConversationContext(block_size=128)
