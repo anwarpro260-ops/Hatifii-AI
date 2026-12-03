@@ -21,9 +21,9 @@ jobs:
       - name: Run tokenizer and dataset tests
         working-directory: source
         run: python -m unittest discover -s core/tests -v
-      - name: Validate training corpus JSONL
+      - name: Validate training and held-out corpora
         working-directory: source
-        run: python -c "from core.data import load_conversations; print('validated examples:', len(load_conversations('core/data/seed_conversations.jsonl')))"
+        run: python -c "from core.data import load_conversations; print('training:', len(load_conversations('core/data/seed_conversations.jsonl'))); print('evaluation:', len(load_conversations('core/data/evaluation.jsonl')))"
 
   model-smoke:
     runs-on: ubuntu-latest
