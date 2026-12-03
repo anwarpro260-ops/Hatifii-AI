@@ -4,6 +4,7 @@ const PROVIDER_KEY = "hatifii.provider.v1";
 const PROMPT_KEY = "hatifii.systemPrompt.v1";
 const $ = (id) => document.getElementById(id);
 const PROVIDERS = ["hatifii", "openai", "anthropic", "google", "deepseek"];
+const PROVIDER_LABELS = { hatifii:"HATIFII AI", openai:"ChatGPT (OpenAI API)", anthropic:"Claude", google:"Gemini", deepseek:"DeepSeek" };
 
 const state = {
   conversations: loadConversations(),
@@ -199,8 +200,8 @@ async function checkServices() {
     const available = Boolean(providers[selected]);
     $("serviceIndicator").classList.toggle("service-offline", !available);
     $("serviceIndicator").title = available
-      ? (selected === "hatifii" ? "HATIFII self-hosted model endpoint is configured" : selected + " API is configured")
-      : (selected === "hatifii" ? "HATIFII model endpoint is not configured" : selected + " is not configured");
+      ? (selected === "hatifii" ? "HATIFII self-hosted model endpoint is configured" : (PROVIDER_LABELS[selected] || selected) + " endpoint is configured")
+      : (selected === "hatifii" ? "HATIFII model endpoint is not configured" : (PROVIDER_LABELS[selected] || selected) + " is not configured");
     $("serviceIndicator").setAttribute("aria-label", available ? "Selected AI endpoint configured" : "Selected AI endpoint not configured");
   } catch {
     $("serviceIndicator").classList.add("service-offline");
