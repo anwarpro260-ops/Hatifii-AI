@@ -6,12 +6,12 @@ import json
 from pathlib import Path
 
 try:
-    from .tokenizer import BOS_ID, EOS_ID, encode
+    from .tokenizer import BOS_ID, EOS_ID, TURN_END_ID, encode
 except ImportError:
-    from tokenizer import BOS_ID, EOS_ID, encode
+    from tokenizer import BOS_ID, EOS_ID, TURN_END_ID, encode
 
 
-def load_conversations(path: str | Path) -> list[dict[str, str]]:
+def load_conversations(path: str | Path) -> list[dict]:
     examples = []
     with Path(path).open("r", encoding="utf-8") as handle:
         for line_number, line in enumerate(handle, start=1):
@@ -21,31 +21,52 @@ def load_conversations(path: str | Path) -> list[dict[str, str]]:
                 item = json.loads(line)
             except json.JSONDecodeError as exc:
                 raise ValueError(f"Invalid JSON on line {line_number}: {exc}") from exc
-            user = item.get("user")
-            assistant = item.get("assistant")
-            if not isinstance(user, str) or not isinstance(assistant, str) or not user.strip() or not assistant.strip():
-                raise ValueError(f"Line {line_number} needs non-empty user and assistant strings")
-            examples.append({"user": user.strip(), "assistant": assistant.strip()})
+
+            if isinstance(item.get("messages"), list):
+                messages = item["messages"]
+            elif isinstance(item.get("user"), str) and isinstance(item.get("assistant"), str):
+                messages = [
+                    {"role": "user", "content": item["user"]},
+                    {"role": "assistant", "content": item["assistant"]},
+                ]
+            else:
+                raise ValueError(f"Line {line_number} needs messages or user/assistant strings")
+
+            normalized = []
+            previous_role = None
+            for message in messages:
+                if not isinstance(message, dict):
+                    raise ValueError(f"Line {line_number} contains an invalid message")
+                role = message.get("role")
+                content = message.get("content")
+                if role not in {"user", "assistant"} or not isinstance(content, str) or not content.strip():
+                    raise ValueError(f"Line {line_number} messages need user/assistant role and non-empty content")
+                if role == previous_role:
+                    raise ValueError(f"Line {line_number} must alternate user and assistant messages")
+                normalized.append({"role": role, "content": content.strip()})
+                previous_role = role
+            if not normalized or normalized[0]["role"] != "user" or normalized[-1]["role"] != "assistant":
+                raise ValueError(f"Line {line_number} must start with user and end with assistant")
+            examples.append({"messages": normalized})
+
     if not examples:
         raise ValueError("The training corpus is empty")
     return examples
 
 
-def encode_conversations(examples: list[dict[str, str]]) -> list[int]:
+def encode_conversations(examples: list[dict]) -> list[int]:
     tokens = [BOS_ID]
-    for item in examples:
-        tokens.extend(encode("<|user|>\n" + item["user"] + "\n<|assistant|>\n"))
-        tokens.extend(encode(item["assistant"], add_eos=True))
+    for example in examples:
+        for message in example["messages"]:
+            tokens.extend(encode(f"<|{message['role']}|>\n" + message["content"] + "\n"))
+            if message["role"] == "assistant":
+                tokens.append(TURN_END_ID)
+        tokens.append(EOS_ID)
         tokens.extend(encode("\n"))
     return tokens
 
 
-def make_batch(
-    data: list[int],
-    batch_size: int,
-    block_size: int,
-    device,
-):
+def make_batch(data: list[int], batch_size: int, block_size: int, device):
     import torch
 
     if len(data) <= block_size + 1:
