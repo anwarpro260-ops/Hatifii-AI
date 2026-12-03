@@ -74,9 +74,9 @@ function validateMessages(messages) {
   if (clean.at(-1).role !== "user") throw Object.assign(new Error("The last message must be from the user."), { status:400 });
   return clean;
 }
-async function providerFetch(url, options) {
+async function providerFetch(url, options, timeoutMs = 45_000) {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 45_000);
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const response = await fetch(url, { ...options, signal:controller.signal });
     const data = await response.json().catch(() => ({}));
