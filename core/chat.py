@@ -9,10 +9,10 @@ import torch
 
 try:
     from .model import HatifiiLanguageModel, ModelConfig
-    from .tokenizer import BOS_ID, encode, decode
+    from .tokenizer import BOS_ID, EOS_ID, encode, decode
 except ImportError:
     from model import HatifiiLanguageModel, ModelConfig
-    from tokenizer import BOS_ID, encode, decode
+    from tokenizer import BOS_ID, EOS_ID, encode, decode
 
 
 def parse_args():
@@ -35,8 +35,11 @@ def main():
     model = HatifiiLanguageModel(config).to(device)
     model.load_state_dict(payload["model_state"])
     model.eval()
+
+    history = [BOS_ID]
     print("HATIFII Core v0 — local experimental model. Type /quit to exit.")
-    print("Note: a tiny starter model is only a training demo, not a capable general assistant.")
+    print("This tiny starter model is a training demo, not a capable general assistant.")
+    print("Conversation context stays active until /reset or /quit.")
     while True:
         try:
             user_text = input("\nYou: ").strip()
@@ -45,14 +48,26 @@ def main():
             break
         if user_text.lower() in {"/quit", "/exit"}:
             break
+        if user_text.lower() == "/reset":
+            history = [BOS_ID]
+            print("HATIFII: Conversation reset.")
+            continue
         if not user_text:
             continue
-        prompt = "<|user|>\n" + user_text + "\n<|assistant|>\n"
-        prompt_ids = [BOS_ID] + encode(prompt)
+
+        turn = encode("<|user|>\n" + user_text + "\n<|assistant|>\n")
+        prompt_ids = (history + turn)[-config.block_size:]
         input_tensor = torch.tensor([prompt_ids], dtype=torch.long, device=device)
         generated = model.generate(input_tensor, max_new_tokens=args.max_new_tokens, temperature=args.temperature)
         new_tokens = generated[0, len(prompt_ids):].tolist()
-        print("\nHATIFII:", decode(new_tokens).strip())
+        answer_ids = []
+        for token_id in new_tokens:
+            if token_id == EOS_ID:
+                break
+            answer_ids.append(token_id)
+
+        history = (prompt_ids + answer_ids + [EOS_ID])[-config.block_size:]
+        print("\nHATIFII:", decode(answer_ids).strip())
 
 
 if __name__ == "__main__":
