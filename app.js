@@ -256,12 +256,16 @@ $("importButton").addEventListener("click", () => $("importFile").click());
 $("importFile").addEventListener("change", (event) => importBackup(event.target.files?.[0]));
 $("settingsButton").addEventListener("click", () => {
   $("systemPrompt").value = state.systemPrompt;
+  $("apiServerUrl").value = localStorage.getItem(API_BASE_KEY) || "";
   $("settingsDialog").showModal();
 });
 $("saveSettingsButton").addEventListener("click", () => {
   state.systemPrompt = $("systemPrompt").value.trim().slice(0, 3000);
   localStorage.setItem(PROMPT_KEY, state.systemPrompt);
-  $("settingsDialog").close(); showToast("Settings saved on this device.");
+  const apiBase = $("apiServerUrl").value.trim().replace(/\/+$/, "");
+  if (apiBase && !/^https:\/\//i.test(apiBase)) { showToast("Use a secure HTTPS server URL."); return; }
+  localStorage.setItem(API_BASE_KEY, apiBase);
+  $("settingsDialog").close(); checkServices(); showToast("Settings saved on this device.");
 });
 const overlay = document.createElement("div");
 overlay.id = "mobileOverlay"; overlay.className = "mobile-overlay"; document.body.appendChild(overlay);
